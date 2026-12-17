@@ -170,6 +170,13 @@
     .voucher{box-shadow:none !important;margin:0 !important;width:210mm !important;
              min-height:0 !important;height:296mm !important;overflow:hidden}
     .voucher + .voucher{page-break-before:always;break-before:page}
+    /* Each sheet is one indivisible page: without this the footer, sitting at
+       the very bottom of the box, gets fragmented onto a page of its own if the
+       printable area ends up even a hair shorter than the sheet. */
+    .voucher{page-break-inside:avoid;break-inside:avoid}
+    /* Belt and braces: taking the footer out of the flow means nothing inside a
+       clipped, fixed-height sheet can push a break at all. */
+    .voucher > .foot, .voucher > .foot-slot{position:absolute;inset-inline:11mm;bottom:7.5mm;margin-top:0 !important}
     .blk,.sb-blk,table.dt,.hbar,.haddr,.foot,.mast{page-break-inside:avoid;break-inside:avoid}
   }
 
