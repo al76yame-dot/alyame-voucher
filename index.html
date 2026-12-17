@@ -42,7 +42,7 @@
   .doc-wrap{display:flex;justify-content:center;padding:18px 0}
   .voucher{
     width:210mm;min-height:297mm;background:#fff;position:relative;
-    padding:11mm 11mm 9mm;color:var(--ink);font-size:10px;line-height:1.55;
+    padding:9mm 11mm 7.5mm;color:var(--ink);font-size:10px;line-height:1.55;
     box-shadow:0 6px 26px rgba(15,23,42,.14);
     display:flex;flex-direction:column;
   }
@@ -51,7 +51,7 @@
   .voucher b{color:#1a1a1a;font-weight:700}
 
   /* ---------- Masthead ---------- */
-  .mast{display:flex;align-items:flex-start;justify-content:space-between;gap:6mm;margin-bottom:6mm}
+  .mast{display:flex;align-items:flex-start;justify-content:space-between;gap:6mm;margin-bottom:4mm}
   .mast-logos{flex-shrink:0;display:flex;align-items:center;gap:4mm}
   /* Alyame mark — lifted off the page with a layered drop shadow */
   .lg-main{
@@ -89,10 +89,10 @@
 
   /* ---------- Section head (GTE style) ---------- */
   .sh{display:flex;align-items:center;gap:2mm;color:var(--navy);
-      font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:2.5mm}
+      font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:2mm}
   .sh svg{width:4mm;height:4mm;fill:var(--navy);flex-shrink:0}
   .sh::after{content:'';flex:1;height:1px;background:var(--line);margin-inline-start:3mm}
-  .blk{margin-bottom:5.5mm}
+  .blk{margin-bottom:4.4mm}
   .blk:last-child{margin-bottom:0}
 
   /* ---------- Hotel ---------- */
@@ -117,8 +117,8 @@
   .gl li:last-child{border-bottom:0}
   .gl .n{color:var(--gold);font-weight:700;flex-shrink:0;min-width:5mm}
 
-  .terms{font-size:8.6px;line-height:1.72;color:#4a4a4a;text-align:justify}
-  .terms p{margin:0 0 2mm}
+  .terms{font-size:8.6px;line-height:1.62;color:#4a4a4a;text-align:justify}
+  .terms p{margin:0 0 1.4mm}
 
   /* ---------- Sidebar ---------- */
   .sb{font-size:9.5px;line-height:1.85;color:var(--ink)}
@@ -127,7 +127,7 @@
   .sb-blk{margin-bottom:5.5mm}
 
   /* ---------- Footer ---------- */
-  .foot{margin-top:auto;padding-top:4mm;border-top:1px solid var(--line);
+  .foot{margin-top:auto;padding-top:3mm;border-top:1px solid var(--line);
         display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;font-size:8.5px;color:#666}
   .foot .sig .k{color:#777;font-weight:700;font-size:8px}
   .foot .sig .nm{font-size:11px;color:#1a1a1a;font-weight:700;margin:.6mm 0}
@@ -137,6 +137,16 @@
   .foot .eco svg{width:3.5mm;height:3.5mm;fill:#55a05c;flex-shrink:0}
   .foot .pg{text-align:end;flex-shrink:0;line-height:1.75}
   .foot .pg b{color:#1a1a1a}
+
+  /* ---------- Price ---------- */
+  .pricebar{margin-top:3.5mm;border:1px solid var(--line);display:flex;align-items:stretch;overflow:hidden}
+  .pricebar .pb-k{background:var(--navy);color:#fff;padding:2mm 5mm;font-size:9.5px;font-weight:700;
+                  letter-spacing:.5px;text-transform:uppercase;display:flex;align-items:center;flex-shrink:0}
+  .pricebar .pb-v{flex:1;background:var(--cell);padding:1.6mm 5mm;display:flex;align-items:center;
+                  justify-content:space-between;gap:4mm}
+  .pricebar .amt{font-size:14px;font-weight:700;color:var(--navy);direction:ltr;unicode-bidi:embed}
+  .pricebar .pay{font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+                 padding:1.2mm 3mm;border:1px solid var(--gold);color:var(--gold);flex-shrink:0}
 
   @media print{
     @page{size:A4;margin:0}
@@ -205,6 +215,26 @@
       <div style="grid-column:1/-1"><label id="lbl_guest_in">أسماء النزلاء (سطر لكل اسم)</label><textarea id="guest" rows="3" placeholder="MOHAMED AHMED ALI&#10;SARA MOHAMED"></textarea></div>
       <div><label id="lbl_gemail_in">إيميل صاحب الحجز</label><input id="gemail" dir="ltr" placeholder="name@mail.com"/></div>
       <div><label id="lbl_gphone_in">هاتف صاحب الحجز</label><input id="gphone" dir="ltr" placeholder="+20 1xx xxx xxxx"/></div>
+      <div><label id="lbl_issued_in">تاريخ إصدار القسيمة</label><input id="issued" type="date"/></div>
+      <div><label id="lbl_price_in">السعر الإجمالي</label><input id="price" dir="ltr" placeholder="0.00"/></div>
+      <div><label id="lbl_currency_in">العملة</label>
+        <select id="currency">
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="EGP">EGP</option>
+          <option value="LYD">LYD</option>
+          <option value="SAR">SAR</option>
+          <option value="AED">AED</option>
+        </select>
+      </div>
+      <div><label id="lbl_paystat_in">حالة الدفع</label>
+        <select id="paystat">
+          <option value="" id="opt_pay_none">بدون إظهار</option>
+          <option value="paid" id="opt_pay_paid">مدفوع</option>
+          <option value="unpaid" id="opt_pay_unpaid">غير مدفوع</option>
+          <option value="partial" id="opt_pay_partial">مدفوع جزئياً</option>
+        </select>
+      </div>
       <div><label id="lbl_issuer_in">الموظف المختص</label>
         <select id="issuer">
           <option value="Basent">Basent</option>
@@ -371,6 +401,15 @@
         </div>
       </div>
 
+      <!-- ===== PRICE ===== -->
+      <div class="pricebar" id="price-blk" style="display:none">
+        <div class="pb-k" id="d_k_price">TOTAL PRICE</div>
+        <div class="pb-v">
+          <span class="amt" id="d_price">—</span>
+          <span class="pay" id="d_pay" style="display:none"></span>
+        </div>
+      </div>
+
       <!-- ===== FOOTER ===== -->
       <div class="foot">
         <div class="sig">
@@ -400,7 +439,7 @@
 
   const store = { ar:{}, en:{} };
   const TEXT_FIELDS = ['hotel','loc','zone','guest','room','meals','xnotes'];
-  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl'];
+  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat'];
   let hotelPhoto = '';   // data URL of an uploaded file, when one is used
 
   const STAFF_EMAIL = {
@@ -417,6 +456,7 @@
         nights:'عدد الليالي', rooms:'عدد الغرف', adults:'عدد البالغين',
         children:'عدد الأطفال', cages:'أعمار الأطفال', hpic:'صورة الفندق', meals:'الوجبات',
         gemail:'إيميل صاحب الحجز', gphone:'هاتف صاحب الحجز',
+        issued:'تاريخ إصدار القسيمة', price:'السعر الإجمالي', currency:'العملة', paystat:'حالة الدفع',
         issuer:'الموظف المختص', xnotes:'ملاحظات إضافية (اختياري)',
         gen:'توليد القسيمة', print:'طباعة / PDF', reset:'مسح', install:'تثبيت' },
       ph:{ ref:'MR-2026-0001', confirm:'HTL-CONF-XXXXXX', hotel:'فندق ريجنسي بالاس',
@@ -424,6 +464,7 @@
         guest:'MOHAMED AHMED ALI\nSARA MOHAMED', room:'جناح ملكي', meals:'إفطار بوفيه',
         nights:'تلقائي', gemail:'name@mail.com', gphone:'+20 1xx xxx xxxx' },
       status_opt:{ confirmed:'مؤكد', pending:'قيد المراجعة', cancelled:'ملغي' },
+      pay_opt:{ none:'بدون إظهار', paid:'مدفوع', unpaid:'غير مدفوع', partial:'مدفوع جزئياً' },
       doc:{
         co:'اليامي للسفر والسياحة',
         k_name:'الاسم', k_addr2:'العنوان', k_city:'المدينة', k_country:'الدولة', k_phone:'الهاتف',
@@ -436,6 +477,7 @@
         rooms:'الغرف', guests:'النزلاء', supp:'الوجبات والخدمات', others:'شروط وأحكام',
         holder:'صاحب الحجز', hname:'اسم صاحب الحجز', hmail:'الإيميل', hphone2:'رقم الهاتف',
         contact:'جهة الاتصال', cname:'الاسم', k_caddr:'العنوان', cmail:'الإيميل', xnotes:'ملاحظات',
+        price:'السعر الإجمالي',
         issuer:'صادرة عن', sig:'التوقيع المعتمد',
         eco:'نرجو مراعاة المسؤولية البيئية',
         foot_note:'وثيقة إلكترونية لا تحتاج إلى توقيع', foot_page:'صفحة 1 / 1',
@@ -463,6 +505,7 @@
         nights:'Nights', rooms:'Rooms', adults:'Adults',
         children:'Children', cages:'Children ages', hpic:'Hotel photo', meals:'Meals',
         gemail:'Booking Holder Email', gphone:'Booking Holder Phone',
+        issued:'Voucher Issue Date', price:'Total Price', currency:'Currency', paystat:'Payment Status',
         issuer:'Issued By', xnotes:'Additional Notes (optional)',
         gen:'Generate Voucher', print:'Print / PDF', reset:'Reset', install:'Install' },
       ph:{ ref:'MR-2026-0001', confirm:'HTL-CONF-XXXXXX', hotel:'Regency Palace Hotel',
@@ -470,6 +513,7 @@
         guest:'MOHAMED AHMED ALI\nSARA MOHAMED', room:'Royal Suite', meals:'Buffet Breakfast',
         nights:'Auto', gemail:'name@mail.com', gphone:'+20 1xx xxx xxxx' },
       status_opt:{ confirmed:'Confirmed', pending:'Pending', cancelled:'Cancelled' },
+      pay_opt:{ none:'Do not show', paid:'Paid', unpaid:'Unpaid', partial:'Partially paid' },
       doc:{
         co:'ALYAME TRAVEL & TOURISM',
         k_name:'Name', k_addr2:'Address', k_city:'City', k_country:'Country', k_phone:'Phone',
@@ -482,6 +526,7 @@
         rooms:'ROOMS', guests:'GUESTS', supp:'SUPPLEMENTS', others:'OTHERS',
         holder:'BOOKING HOLDER', hname:'Booking holder name', hmail:'Email', hphone2:'Phone number',
         contact:'CONTACT', cname:'Name', k_caddr:'Address', cmail:'Email', xnotes:'NOTES',
+        price:'TOTAL PRICE',
         issuer:'Issued by', sig:'Authorized Signature',
         eco:'Please consider your environmental responsibility',
         foot_note:'Electronically generated · No signature required', foot_page:'page 1 / 1',
@@ -534,6 +579,7 @@
       checkin:'lbl_checkin_in',checkout:'lbl_checkout_in',nights:'lbl_nights_in',rooms:'lbl_rooms_in',
       adults:'lbl_adults_in',children:'lbl_children_in',cages:'lbl_cages_in',hpic:'lbl_hpic_in',
       meals:'lbl_meals_in',gemail:'lbl_gemail_in',gphone:'lbl_gphone_in',
+      issued:'lbl_issued_in',price:'lbl_price_in',currency:'lbl_currency_in',paystat:'lbl_paystat_in',
       issuer:'lbl_issuer_in',xnotes:'lbl_notes_in'};
     Object.keys(map).forEach(k=>{ const el=$(map[k]); if(el) el.textContent=t.form[k]; });
     $('btn_gen').textContent=t.form.gen;
@@ -544,6 +590,10 @@
     $('opt_confirmed').textContent=t.status_opt.confirmed;
     $('opt_pending').textContent=t.status_opt.pending;
     $('opt_cancelled').textContent=t.status_opt.cancelled;
+    $('opt_pay_none').textContent=t.pay_opt.none;
+    $('opt_pay_paid').textContent=t.pay_opt.paid;
+    $('opt_pay_unpaid').textContent=t.pay_opt.unpaid;
+    $('opt_pay_partial').textContent=t.pay_opt.partial;
   }
 
   function setLang(l){
@@ -560,6 +610,7 @@
     if(!$('ref').value) $('ref').value=genRef();
     if(!$('checkin').value) $('checkin').value=todayISO();
     if(!$('checkout').value) $('checkout').value=addDays($('checkin').value||todayISO(),3);
+    if(!$('issued').value) $('issued').value=todayISO();
   }
 
   function generate(){
@@ -574,14 +625,14 @@
       d_k_rooms:d.rooms,d_k_guests:d.guests,d_k_supp:d.supp,d_k_others:d.others,
       d_k_holder:d.holder,d_k_hname:d.hname,d_k_hmail:d.hmail,d_k_hphone2:d.hphone2,
       d_k_contact:d.contact,d_k_cname:d.cname,d_k_caddr:d.k_caddr,d_k_cmail:d.cmail,d_cname:d.co,d_k_xnotes:d.xnotes,
-      d_k_issuer:d.issuer,d_k_sig:d.sig,d_k_eco:d.eco,
+      d_k_issuer:d.issuer,d_k_sig:d.sig,d_k_eco:d.eco,d_k_price:d.price,
       d_foot_co:d.co,d_foot_note:d.foot_note,d_foot_page:d.foot_page};
     Object.keys(L).forEach(k=>{ const el=$(k); if(el) el.textContent=L[k]; });
     $('d_terms').innerHTML=d.terms_html;
 
     $('d_ref').textContent=$('ref').value||'—';
     $('d_conf').textContent=$('confirm').value||'—';
-    $('d_issued').textContent=fmtDate(todayISO(),lang);
+    $('d_issued').textContent=fmtDate($('issued').value||todayISO(),lang);
     $('d_hotel').textContent=$('hotel').value||'—';
     $('d_loc').textContent=$('loc').value||'—';
     $('d_zone').textContent=$('zone').value||'—';
@@ -619,6 +670,18 @@
     const iss=$('issuer').value||'';
     $('d_issuer').textContent=iss||'—';
     $('d_issuer_email').textContent=STAFF_EMAIL[iss]||'';
+
+    const rawP=($('price').value||'').replace(/[^\d.,-]/g,'').replace(/,/g,'').trim();
+    const pNum=parseFloat(rawP);
+    if(rawP==='' || isNaN(pNum)){
+      $('price-blk').style.display='none';
+    }else{
+      $('price-blk').style.display='';
+      $('d_price').textContent=`${pNum.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${$('currency').value}`;
+      const ps=$('paystat').value;
+      $('d_pay').style.display = ps ? '' : 'none';
+      $('d_pay').textContent = ps ? t.pay_opt[ps] : '';
+    }
 
     const xn=($('xnotes').value||'').trim();
     $('xnotes-blk').style.display = xn ? '' : 'none';
@@ -677,7 +740,7 @@
     document.querySelectorAll('input,textarea').forEach(i=>i.value='');
     hotelPhoto='';
     $('children').value='0';
-    $('status').selectedIndex=0; $('stars').selectedIndex=0; $('rooms').value='1'; $('adults').value='1';
+    $('status').selectedIndex=0; $('stars').selectedIndex=0; $('currency').selectedIndex=0; $('paystat').selectedIndex=0; $('rooms').value='1'; $('adults').value='1';
     store.ar={}; store.en={}; store.shared={};
     initDefaults(); generate();
   }
@@ -698,7 +761,7 @@
   function syncNights(){ const n=calcNights($('checkin').value,$('checkout').value); if(n) $('nights').value=n; }
   $('checkin').addEventListener('change',()=>{syncNights();generate();});
   $('checkout').addEventListener('change',()=>{syncNights();generate();});
-  ['rooms','adults','children','cages','nights','stars','status','issuer'].forEach(id=>$(id).addEventListener('input',generate));
+  ['rooms','adults','children','cages','nights','stars','status','issuer','issued','price','currency','paystat'].forEach(id=>$(id).addEventListener('input',generate));
   $('hpicurl').addEventListener('change',()=>{ hotelPhoto=''; generate(); });
   $('hpicfile').addEventListener('change',e=>{ if(e.target.files[0]) readPhotoFile(e.target.files[0]); });
 
