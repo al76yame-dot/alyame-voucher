@@ -39,7 +39,7 @@
   .lang-switch button.active{background:#0f172a;color:#C5A059}
 
   /* ===================== A4 VOUCHER ===================== */
-  .doc-wrap{display:flex;justify-content:center;padding:18px 0}
+  .doc-wrap{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 0}
   .view-bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px 10px 0}
   body.view-only .panel, body.view-only h1{display:none}
   .voucher{
@@ -142,15 +142,17 @@
   .foot .pg{text-align:end;flex-shrink:0;line-height:1.75}
   .foot .pg b{color:#1a1a1a}
 
-  /* ---------- Price ---------- */
-  .pricebar{margin-top:3.5mm;border:1px solid var(--line);display:flex;align-items:stretch;overflow:hidden}
-  .pricebar .pb-k{background:var(--navy);color:#fff;padding:2mm 5mm;font-size:9.5px;font-weight:700;
-                  letter-spacing:.5px;text-transform:uppercase;display:flex;align-items:center;flex-shrink:0}
-  .pricebar .pb-v{flex:1;background:var(--cell);padding:1.6mm 5mm;display:flex;align-items:center;
-                  justify-content:space-between;gap:4mm}
-  .pricebar .amt{font-size:14px;font-weight:700;color:var(--navy);direction:ltr;unicode-bidi:embed}
-  .pricebar .pay{font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
-                 padding:1.2mm 3mm;border:1px solid var(--gold);color:var(--gold);flex-shrink:0}
+  /* ---------- Price page ---------- */
+  .ptab{width:100%;border-collapse:collapse;table-layout:fixed}
+  .ptab td:first-child{width:58%}
+  .ptab td{padding:4.5mm 0;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:#1a1a1a}
+  .ptab td.amt{text-align:end;font-size:16px;color:var(--navy);white-space:nowrap}
+  .ptab td.pay{text-align:end;font-size:11px;color:var(--gold)}
+  .foot-slot{margin-top:auto}
+  .page2 .mast{margin-bottom:9mm}
+  .qrbox2{text-align:center;flex-shrink:0}
+  .qrbox2 img{width:22mm;height:22mm;display:block}
+  .qrbox2 p{font-size:7px;color:#555;margin:.8mm 0 0;font-weight:600}
 
   @media print{
     @page{size:A4;margin:0}
@@ -159,13 +161,14 @@
     .doc-wrap{padding:0;display:block}
     *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
     .voucher{box-shadow:none !important;margin:0 !important;width:210mm !important;height:296mm !important;overflow:hidden}
+    .voucher + .voucher{page-break-before:always;break-before:page}
     .blk,.sb-blk,table.dt,.hbar,.haddr,.foot,.mast{page-break-inside:avoid;break-inside:avoid}
   }
 
   /* Keep the voucher a fixed A4 document on every screen — scroll instead of reflow,
      so what you see is exactly what prints. */
   @media (max-width:880px){
-    .doc-wrap{justify-content:flex-start;overflow-x:auto;padding:18px 0}
+    .doc-wrap{align-items:flex-start;overflow-x:auto;padding:18px 0}
     .voucher{flex:0 0 auto}
   }
 </style>
@@ -411,15 +414,6 @@
         </div>
       </div>
 
-      <!-- ===== PRICE ===== -->
-      <div class="pricebar" id="price-blk" style="display:none">
-        <div class="pb-k" id="d_k_price">TOTAL PRICE</div>
-        <div class="pb-v">
-          <span class="amt" id="d_price">—</span>
-          <span class="pay" id="d_pay" style="display:none"></span>
-        </div>
-      </div>
-
       <!-- ===== FOOTER ===== -->
       <div class="foot">
         <div class="sig">
@@ -439,6 +433,28 @@
         </div>
       </div>
     </div>
+
+    <!-- ===== PAGE 2 — PRICE ===== -->
+    <div class="voucher page2" id="doc2" data-lang="ar" style="display:none">
+      <div class="mast-slot" id="mast2"></div>
+      <div class="blk">
+        <div class="sh">
+          <svg viewBox="0 0 24 24"><path d="M3 2v20l2.5-1.5L8 22l2.5-1.5L13 22l2.5-1.5L18 22l2.5-1.5L21 22V2l-2.5 1.5L16 2l-2.5 1.5L11 2 8.5 3.5 6 2zm14 7H7V7h10zm0 4H7v-2h10zm-4 4H7v-2h6z"/></svg>
+          <span id="d2_k_price">Booking total price</span>
+        </div>
+        <table class="ptab">
+          <tr>
+            <td id="d2_k_total">Total price</td>
+            <td class="amt"><bdi id="d2_total">—</bdi></td>
+          </tr>
+          <tr id="d2_payrow">
+            <td id="d2_k_pay">Payment status</td>
+            <td class="pay" id="d2_pay"></td>
+          </tr>
+        </table>
+      </div>
+      <div class="foot-slot" id="foot2"></div>
+    </div>
   </div>
 </div>
 
@@ -452,6 +468,7 @@
   const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat'];
   let hotelPhoto = '';   // data URL of an uploaded file, when one is used
   let viewMode = false;  // opened from a QR link: show only, never touch saved drafts
+  let hasPrice = false;  // a price was entered, so the voucher carries a second sheet
 
   const STAFF_EMAIL = {
     Basent:'Operation2@imaginetravelegypt.com',
@@ -488,8 +505,9 @@
         rooms:'الغرف', guests:'النزلاء', supp:'الوجبات والخدمات', others:'شروط وأحكام',
         holder:'صاحب الحجز', hname:'اسم صاحب الحجز', hmail:'الإيميل', hphone2:'رقم الهاتف',
         contact:'جهة الاتصال', cname:'الاسم', k_caddr:'العنوان', cmail:'الإيميل', xnotes:'ملاحظات',
-        price:'السعر الإجمالي',
+        price:'إجمالي قيمة الحجز', k_total:'السعر الإجمالي', k_pay:'حالة الدفع',
         issuer:'صادرة عن', sig:'التوقيع المعتمد',
+        page_f:(i,n)=>`صفحة ${i} / ${n}`,
         eco:'نرجو مراعاة المسؤولية البيئية',
         foot_note:'وثيقة إلكترونية لا تحتاج إلى توقيع', foot_page:'صفحة 1 / 1',
         nights_f:n=>`${n}`,
@@ -537,8 +555,9 @@
         rooms:'ROOMS', guests:'GUESTS', supp:'SUPPLEMENTS', others:'OTHERS',
         holder:'BOOKING HOLDER', hname:'Booking holder name', hmail:'Email', hphone2:'Phone number',
         contact:'CONTACT', cname:'Name', k_caddr:'Address', cmail:'Email', xnotes:'NOTES',
-        price:'TOTAL PRICE',
+        price:'Booking total price', k_total:'Total price', k_pay:'Payment status',
         issuer:'Issued by', sig:'Authorized Signature',
+        page_f:(i,n)=>`page ${i} / ${n}`,
         eco:'Please consider your environmental responsibility',
         foot_note:'Electronically generated · No signature required', foot_page:'page 1 / 1',
         nights_f:n=>`${n}`,
@@ -636,8 +655,8 @@
       d_k_rooms:d.rooms,d_k_guests:d.guests,d_k_supp:d.supp,d_k_others:d.others,
       d_k_holder:d.holder,d_k_hname:d.hname,d_k_hmail:d.hmail,d_k_hphone2:d.hphone2,
       d_k_contact:d.contact,d_k_cname:d.cname,d_k_caddr:d.k_caddr,d_k_cmail:d.cmail,d_cname:d.co,d_k_xnotes:d.xnotes,
-      d_k_issuer:d.issuer,d_k_sig:d.sig,d_k_eco:d.eco,d_k_price:d.price,
-      d_foot_co:d.co,d_foot_note:d.foot_note,d_foot_page:d.foot_page};
+      d_k_issuer:d.issuer,d_k_sig:d.sig,d_k_eco:d.eco,
+      d_foot_co:d.co,d_foot_note:d.foot_note};
     Object.keys(L).forEach(k=>{ const el=$(k); if(el) el.textContent=L[k]; });
     $('d_terms').innerHTML=d.terms_html;
 
@@ -682,17 +701,23 @@
     $('d_issuer').textContent=iss||'—';
     $('d_issuer_email').textContent=STAFF_EMAIL[iss]||'';
 
+    // A filled price adds a second sheet; without one the voucher stays single-page,
+    // which is what goes to the hotel.
     const rawP=($('price').value||'').replace(/[^\d.,-]/g,'').replace(/,/g,'').trim();
     const pNum=parseFloat(rawP);
-    if(rawP==='' || isNaN(pNum)){
-      $('price-blk').style.display='none';
-    }else{
-      $('price-blk').style.display='';
-      $('d_price').textContent=`${pNum.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${$('currency').value}`;
+    hasPrice = !(rawP==='' || isNaN(pNum));
+    $('doc2').style.display = hasPrice ? '' : 'none';
+    $('doc2').setAttribute('data-lang',lang);
+    if(hasPrice){
+      $('d2_k_price').textContent=d.price;
+      $('d2_k_total').textContent=d.k_total;
+      $('d2_k_pay').textContent=d.k_pay;
+      $('d2_total').textContent=`${pNum.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${$('currency').value}`;
       const ps=$('paystat').value;
-      $('d_pay').style.display = ps ? '' : 'none';
-      $('d_pay').textContent = ps ? t.pay_opt[ps] : '';
+      $('d2_payrow').style.display = ps ? '' : 'none';
+      $('d2_pay').textContent = ps ? t.pay_opt[ps] : '';
     }
+    $('d_foot_page').textContent = d.page_f(1, hasPrice?2:1);
 
     const xn=($('xnotes').value||'').trim();
     $('xnotes-blk').style.display = xn ? '' : 'none';
@@ -742,6 +767,37 @@
     // helps a phone far more than extra error correction. padding = quiet zone.
     new QRious({element:$('qr'),value:url,level:'L',size:440,
                 foreground:'#111111',background:'#ffffff',padding:16});
+    buildPage2();
+  }
+
+  /* The price sheet reuses page 1's masthead and footer rather than keeping a
+     second copy of that markup in sync. Cloned ids are stripped so nothing is
+     duplicated, and the QR canvas is swapped for a picture of itself — a cloned
+     canvas comes out blank. */
+  function buildPage2(){
+    if(!hasPrice) return;
+    const d = T[lang].doc;
+    ['mast','foot'].forEach(part=>{
+      const slot = $(part+'2');
+      const copy = document.querySelector('#doc .'+part).cloneNode(true);
+      copy.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+      copy.removeAttribute('id');
+      const qrow = copy.querySelector('.qrow');
+      if(qrow){
+        const box = document.createElement('div');
+        box.className = 'qrbox2';
+        const im = document.createElement('img');
+        im.src = $('qr').toDataURL('image/png');
+        im.alt = '';
+        const cap = document.createElement('p');
+        cap.textContent = d.qr;
+        box.append(im, cap);
+        qrow.append(box);
+      }
+      const pg = copy.querySelector('.pg div:last-child');
+      if(pg) pg.textContent = d.page_f(2,2);
+      slot.replaceChildren(copy);
+    });
   }
 
   async function loadFromHash(){
@@ -780,10 +836,10 @@
   function fitDoc(){
     if(!viewMode) return;
     const s = Math.min(1, (document.documentElement.clientWidth-12)/A4W);
-    $('doc').style.zoom = s<1 ? s : '';
+    [$('doc'),$('doc2')].forEach(el=>{ el.style.zoom = s<1 ? s : ''; });
   }
   window.addEventListener('resize',fitDoc);
-  window.addEventListener('beforeprint',()=>{ $('doc').style.zoom=''; });
+  window.addEventListener('beforeprint',()=>{ $('doc').style.zoom=''; $('doc2').style.zoom=''; });
   window.addEventListener('afterprint',fitDoc);
 
   /* ---------- Hotel photo ---------- */
