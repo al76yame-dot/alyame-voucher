@@ -158,9 +158,17 @@
     @page{size:A4;margin:0}
     html,body{background:#fff !important;margin:0;padding:0}
     .panel,h1,.no-print{display:none !important}
-    .doc-wrap{padding:0;display:block}
+    /* .app's 16px padding sits above and below the sheets: it shifts sheet 1
+       past the bottom of its page and adds one more after the last. */
+    .app{max-width:none !important;margin:0 !important;padding:0 !important}
+    /* display:contents drops the wrapper's own box: as a block it kept ~14px of
+       slack past the last sheet, which tipped the flow onto an extra page. */
+    .doc-wrap{display:contents}
     *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
-    .voucher{box-shadow:none !important;margin:0 !important;width:210mm !important;height:296mm !important;overflow:hidden}
+    /* min-height:297mm from the screen rule outlives `height` and makes each
+       sheet a millimetre taller than its page, which spills a blank page. */
+    .voucher{box-shadow:none !important;margin:0 !important;width:210mm !important;
+             min-height:0 !important;height:296mm !important;overflow:hidden}
     .voucher + .voucher{page-break-before:always;break-before:page}
     .blk,.sb-blk,table.dt,.hbar,.haddr,.foot,.mast{page-break-inside:avoid;break-inside:avoid}
   }
