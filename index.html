@@ -40,6 +40,8 @@
 
   /* ===================== A4 VOUCHER ===================== */
   .doc-wrap{display:flex;justify-content:center;padding:18px 0}
+  .view-bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px 10px 0}
+  body.view-only .panel, body.view-only h1{display:none}
   .voucher{
     width:210mm;min-height:297mm;background:#fff;position:relative;
     padding:9mm 11mm 7.5mm;color:var(--ink);font-size:10px;line-height:1.55;
@@ -80,9 +82,11 @@
   .bksub b{color:#1a1a1a}
   .qrow{display:flex;align-items:flex-start;gap:4mm;justify-content:flex-end}
   .voucher[data-lang="ar"] .qrow{justify-content:flex-start;flex-direction:row-reverse}
-  .qrbox{text-align:center;flex-shrink:0}
-  .qrbox canvas{width:16mm;height:16mm;display:block}
-  .qrbox p{font-size:7px;color:#555;margin:.6mm 0 0;font-weight:600}
+  /* The QR carries the whole booking inside the link, so it needs real estate
+     to stay scannable — the sidebar has the room the masthead never had. */
+  .qr-blk{text-align:center;border:1px solid var(--line);padding:3mm 2mm 2.4mm;background:#fff}
+  .qr-blk canvas{width:34mm;height:34mm;display:block;margin:0 auto}
+  .qr-blk p{font-size:7.5px;color:#555;margin:1.6mm 0 0;font-weight:600;line-height:1.4}
 
   /* ---------- Columns ---------- */
   .cols{display:grid;grid-template-columns:1fr 56mm;gap:8mm;flex:1;align-items:start}
@@ -255,6 +259,11 @@
     </div>
   </div>
 
+  <div class="view-bar no-print" id="view-bar" style="display:none">
+    <button class="btn-print" id="btn_view_print" onclick="window.print()">طباعة / PDF</button>
+    <button class="btn-secondary" id="btn_view_edit" onclick="leaveViewMode()">فتح نسخة للتحرير</button>
+  </div>
+
   <div class="doc-wrap">
     <div class="voucher" id="doc" data-lang="ar">
 
@@ -280,10 +289,6 @@
               <div class="bkline"><span id="d_k_booking">Booking</span> <span id="d_ref">—</span> <span id="d_status_txt">Confirmed</span></div>
               <div class="bksub"><b id="d_k_issued">Issued at</b>: <span id="d_issued">—</span></div>
               <div class="bksub"><b id="d_k_conf">Confirmation</b>: <span id="d_conf">—</span></div>
-            </div>
-            <div class="qrbox">
-              <canvas id="qr"></canvas>
-              <p id="d_k_qr">Digital version</p>
             </div>
           </div>
         </div>
@@ -391,6 +396,11 @@
             </div>
           </div>
 
+          <div class="sb-blk qr-blk">
+            <canvas id="qr"></canvas>
+            <p id="d_k_qr">Scan to view this booking</p>
+          </div>
+
           <div class="sb-blk" id="xnotes-blk" style="display:none">
             <div class="sh">
               <svg viewBox="0 0 24 24"><path d="M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z"/></svg>
@@ -441,6 +451,7 @@
   const TEXT_FIELDS = ['hotel','loc','zone','guest','room','meals','xnotes'];
   const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat'];
   let hotelPhoto = '';   // data URL of an uploaded file, when one is used
+  let viewMode = false;  // opened from a QR link: show only, never touch saved drafts
 
   const STAFF_EMAIL = {
     Basent:'Operation2@imaginetravelegypt.com',
@@ -471,7 +482,7 @@
         k_partner:'بالشراكة مع',
         addr2:'شارع الباندونج', city:'طرابلس', country:'ليبيا',
         caddr:'شارع الباندونج، طرابلس، ليبيا',
-        booking:'حجز رقم', issued:'تاريخ الإصدار', conf:'رقم التأكيد', qr:'نسخة إلكترونية',
+        booking:'حجز رقم', issued:'تاريخ الإصدار', conf:'رقم التأكيد', qr:'امسح الرمز لعرض الحجز',
         hotel:'الفندق', in:'تاريخ الدخول', out:'تاريخ الخروج', nights:'الليالي',
         addr:'عنوان الفندق', zone:'المنطقة', hphone:'الهاتف', roomtype:'نوع الغرفة',
         rooms:'الغرف', guests:'النزلاء', supp:'الوجبات والخدمات', others:'شروط وأحكام',
@@ -520,7 +531,7 @@
         k_partner:'In partnership with',
         addr2:'Bandung Street', city:'Tripoli', country:'Libya',
         caddr:'Bandung Street, Tripoli, Libya',
-        booking:'Booking', issued:'Issued at', conf:'Confirmation', qr:'Digital version',
+        booking:'Booking', issued:'Issued at', conf:'Confirmation', qr:'Scan to view this booking',
         hotel:'HOTEL', in:'Arrival date', out:'Departure date', nights:'Nights',
         addr:'Hotel Address', zone:'Zone', hphone:'Phone', roomtype:'Room type',
         rooms:'ROOMS', guests:'GUESTS', supp:'SUPPLEMENTS', others:'OTHERS',
@@ -687,17 +698,93 @@
     $('xnotes-blk').style.display = xn ? '' : 'none';
     $('d_xnotes').textContent = xn;
 
-    new QRious({element:$('qr'),value:JSON.stringify({
-      ref:$('ref').value, conf:$('confirm').value, guests:g, hotel:$('hotel').value,
-      in:$('checkin').value, out:$('checkout').value, rooms:r, adults:a, nights:n, status:sVal
-    }),size:200,foreground:'#1a1a1a',background:'#ffffff',padding:0});
+    updateQR();
 
-    try{
+    if(!viewMode) try{
       localStorage.setItem('hv:store', JSON.stringify(store));
       if(hotelPhoto) localStorage.setItem('hv:photo', hotelPhoto);
       else localStorage.removeItem('hv:photo');
     }catch(e){}
   }
+
+  /* ---------- QR: a link that opens this very voucher ----------
+     The booking travels inside the link itself (no server), so the QR has to
+     stay small: values go in as a bare array in ALL_FIELDS order — no keys —
+     and are deflated when the browser can. */
+  const ALL_FIELDS = TEXT_FIELDS.concat(SHARED_FIELDS);
+  const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const unb64u = s => { s=s.replace(/-/g,'+').replace(/_/g,'/'); const b=atob(s); return Uint8Array.from(b,c=>c.charCodeAt(0)); };
+
+  async function squeeze(bytes,mode){
+    if(typeof CompressionStream==='undefined' && typeof DecompressionStream==='undefined') return null;
+    try{
+      const S = mode==='deflate' ? new CompressionStream('deflate-raw') : new DecompressionStream('deflate-raw');
+      const buf = await new Response(new Blob([bytes]).stream().pipeThrough(S)).arrayBuffer();
+      return new Uint8Array(buf);
+    }catch(e){ return null; }
+  }
+
+  async function bookingLink(){
+    const json = JSON.stringify(ALL_FIELDS.map(f=>$(f).value||'').concat(lang));
+    const raw = new TextEncoder().encode(json);
+    const z = await squeeze(raw,'deflate');
+    const payload = (z && z.length < raw.length) ? 'z'+b64u(z) : 'j'+b64u(raw);
+    const base = location.href.split('#')[0];
+    return base + '#v=' + payload;
+  }
+
+  let qrSeq = 0;
+  async function updateQR(){
+    const my = ++qrSeq;
+    const url = await bookingLink();
+    if(my !== qrSeq) return;            // a newer generate() already won
+    // Level L keeps the module count down: at this print size a bigger module
+    // helps a phone far more than extra error correction. padding = quiet zone.
+    new QRious({element:$('qr'),value:url,level:'L',size:440,
+                foreground:'#111111',background:'#ffffff',padding:16});
+  }
+
+  async function loadFromHash(){
+    const m = /[#&]v=([A-Za-z0-9\-_]+)/.exec(location.hash||'');
+    if(!m) return false;
+    try{
+      const body = m[1], flag = body[0], bytes = unb64u(body.slice(1));
+      const raw = flag==='z' ? await squeeze(bytes,'inflate') : bytes;
+      if(!raw) return false;
+      const vals = JSON.parse(new TextDecoder().decode(raw));
+      if(!Array.isArray(vals)) return false;
+      viewMode = true;
+      hotelPhoto = '';
+      const vl = vals[ALL_FIELDS.length];
+      lang = (vl==='en'||vl==='ar') ? vl : 'ar';
+      ALL_FIELDS.forEach((f,i)=>{ const el=$(f); if(el && vals[i]!=null) el.value=vals[i]; });
+      applyFormLang(lang);
+      $('doc').setAttribute('data-lang',lang);
+      $('btnAr').classList.toggle('active',lang==='ar');
+      $('btnEn').classList.toggle('active',lang==='en');
+      document.body.classList.add('view-only');
+      $('view-bar').style.display='flex';
+      $('btn_view_print').textContent=T[lang].form.print;
+      $('btn_view_edit').textContent = lang==='ar' ? 'فتح نسخة للتحرير' : 'Open an editable copy';
+      generate();
+      fitDoc();
+      return true;
+    }catch(e){ return false; }
+  }
+
+  function leaveViewMode(){ location.href = location.href.split('#')[0]; }
+
+  // A scanned voucher usually opens on a phone: shrink the A4 sheet to the
+  // screen so it is readable without pinching, but never when printing.
+  const A4W = 210/25.4*96;
+  function fitDoc(){
+    if(!viewMode) return;
+    const s = Math.min(1, (document.documentElement.clientWidth-12)/A4W);
+    $('doc').style.zoom = s<1 ? s : '';
+  }
+  window.addEventListener('resize',fitDoc);
+  window.addEventListener('beforeprint',()=>{ $('doc').style.zoom=''; });
+  window.addEventListener('afterprint',fitDoc);
 
   /* ---------- Hotel photo ---------- */
   function applyPhoto(){
@@ -765,7 +852,10 @@
   $('hpicurl').addEventListener('change',()=>{ hotelPhoto=''; generate(); });
   $('hpicfile').addEventListener('change',e=>{ if(e.target.files[0]) readPhotoFile(e.target.files[0]); });
 
-  generate();
+  loadFromHash().then(opened=>{ if(!opened) generate(); });
+  // A hash-only navigation doesn't reload the page, so a link pasted into an
+  // already-open tab would otherwise do nothing.
+  window.addEventListener('hashchange',()=>location.reload());
 
   if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
   let dp=null;
