@@ -266,7 +266,32 @@
            the occupancy line and the QR link carry on unchanged. -->
       <input id="children" type="hidden" value="0"/>
       <input id="cages" type="hidden"/>
-      <div><label id="lbl_room_in">نوع الغرفة</label><input id="room"/></div>
+      <div><label id="lbl_roomtype_in">نوع الغرفة</label>
+        <select id="roomtype">
+          <optgroup id="og_occ" label="حسب الإشغال">
+            <option value="single" id="opt_r_single">غرفة مفردة</option>
+            <option value="double" id="opt_r_double" selected>غرفة مزدوجة</option>
+            <option value="twin"   id="opt_r_twin">غرفة بسريرين</option>
+            <option value="triple" id="opt_r_triple">غرفة ثلاثية</option>
+            <option value="quad"   id="opt_r_quad">غرفة رباعية</option>
+            <option value="family" id="opt_r_family">غرفة عائلية</option>
+          </optgroup>
+          <optgroup id="og_cat" label="حسب الفئة">
+            <option value="standard" id="opt_r_standard">غرفة ستاندرد</option>
+            <option value="superior" id="opt_r_superior">غرفة سوبيريور</option>
+            <option value="deluxe"   id="opt_r_deluxe">غرفة ديلوكس</option>
+            <option value="exec"     id="opt_r_exec">غرفة تنفيذية</option>
+          </optgroup>
+          <optgroup id="og_suite" label="الأجنحة">
+            <option value="jsuite" id="opt_r_jsuite">جناح جونيور</option>
+            <option value="suite"  id="opt_r_suite">جناح</option>
+            <option value="esuite" id="opt_r_esuite">جناح تنفيذي</option>
+            <option value="royal"  id="opt_r_royal">جناح ملكي</option>
+          </optgroup>
+          <option value="other" id="opt_r_other">أخرى — كتابة يدوية</option>
+        </select>
+      </div>
+      <div id="room_wrap" style="display:none"><label id="lbl_room_in">تفاصيل الغرفة</label><input id="room"/></div>
       <div><label id="lbl_mealplan_in">نظام الوجبات</label>
         <select id="mealplan">
           <option value="ro"    id="opt_m_ro">بدون وجبات — إقامة فقط</option>
@@ -545,7 +570,7 @@
 
   const store = { ar:{}, en:{} };
   const TEXT_FIELDS = ['hotel','loc','zone','guest','kids','room','meals','xnotes'];
-  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','issuer','hpicurl','issued','price','currency','paystat','priceshow','mealplan'];
+  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','issuer','hpicurl','issued','price','currency','paystat','priceshow','mealplan','roomtype'];
   let hotelPhoto = '';   // data URL of an uploaded file, when one is used
   let viewMode = false;  // opened from a QR link: show only, never touch saved drafts
   let hasPrice = false;  // a price was entered, so the voucher carries a second sheet
@@ -560,7 +585,7 @@
       page_title:'نظام إصدار قسائم الحجز الفندقي',
       form:{ ref:'مرجع الحجز', confirm:'رقم التأكيد من الفندق', status:'الحالة',
         hotel:'اسم الفندق', stars:'تصنيف النجوم', loc:'عنوان الفندق', zone:'المدينة / المنطقة', hphone:'هاتف الفندق',
-        guest:'أسماء النزلاء', addguest:'+ إضافة نزيل', room:'نوع الغرفة', checkin:'تاريخ الدخول', checkout:'تاريخ الخروج',
+        guest:'أسماء النزلاء', addguest:'+ إضافة نزيل', roomtype:'نوع الغرفة', room:'تفاصيل الغرفة', checkin:'تاريخ الدخول', checkout:'تاريخ الخروج',
         nights:'عدد الليالي', rooms:'عدد الغرف', adults:'عدد البالغين',
         kids:'الأطفال', addkid:'+ إضافة طفل', hpic:'صورة الفندق',
         mealplan:'نظام الوجبات', meals:'تفاصيل الوجبات',
@@ -577,6 +602,12 @@
       show_opt:{ yes:'يظهر — ورقة سعر منفصلة', no:'لا يظهر' },
       title_opt:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', dr:'الدكتور' },
       kid_opt:{ mstr:'الطفل', miss:'الطفلة' },
+      room_grp:{ occ:'حسب الإشغال', cat:'حسب الفئة', suite:'الأجنحة' },
+      room_opt:{ single:'غرفة مفردة', double:'غرفة مزدوجة', twin:'غرفة بسريرين',
+                 triple:'غرفة ثلاثية', quad:'غرفة رباعية', family:'غرفة عائلية',
+                 standard:'غرفة ستاندرد', superior:'غرفة سوبيريور', deluxe:'غرفة ديلوكس',
+                 exec:'غرفة تنفيذية', jsuite:'جناح جونيور', suite:'جناح',
+                 esuite:'جناح تنفيذي', royal:'جناح ملكي', other:'أخرى — كتابة يدوية' },
       meal_opt:{ ro:'بدون وجبات — إقامة فقط', bb:'إفطار', hb:'نصف إقامة — إفطار وعشاء',
                  fb:'إقامة كاملة — إفطار وغداء وعشاء', ai:'شامل جميع الوجبات', uai:'شامل فاخر',
                  other:'أخرى — كتابة يدوية' },
@@ -597,6 +628,11 @@
         title:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', miss:'الطفلة', dr:'د.' },
         age_f:a=>{ const n=parseInt(a,10); if(isNaN(n)) return a;
                    return n===1?'سنة':n===2?'سنتان':(n>=3&&n<=10)?`${n} سنوات`:`${n} سنة`; },
+        room:{ single:'غرفة مفردة', double:'غرفة مزدوجة', twin:'غرفة بسريرين',
+               triple:'غرفة ثلاثية', quad:'غرفة رباعية', family:'غرفة عائلية',
+               standard:'غرفة ستاندرد', superior:'غرفة سوبيريور', deluxe:'غرفة ديلوكس',
+               exec:'غرفة تنفيذية', jsuite:'جناح جونيور', suite:'جناح',
+               esuite:'جناح تنفيذي', royal:'جناح ملكي' },
         meal:{ ro:'إقامة فقط — بدون وجبات', bb:'إفطار', hb:'نصف إقامة — إفطار وعشاء',
                fb:'إقامة كاملة — إفطار وغداء وعشاء', ai:'شامل جميع الوجبات والمشروبات',
                uai:'شامل فاخر — جميع الوجبات والمشروبات والخدمات' },
@@ -624,7 +660,7 @@
       page_title:'Hotel Voucher Issuing System',
       form:{ ref:'Booking Reference', confirm:'Hotel Confirmation No.', status:'Status',
         hotel:'Hotel Name', stars:'Star Rating', loc:'Hotel Address', zone:'City / Zone', hphone:'Hotel Phone',
-        guest:'Guest Names', addguest:'+ Add guest', room:'Room Type', checkin:'Check-in Date', checkout:'Check-out Date',
+        guest:'Guest Names', addguest:'+ Add guest', roomtype:'Room Type', room:'Room details', checkin:'Check-in Date', checkout:'Check-out Date',
         nights:'Nights', rooms:'Rooms', adults:'Adults',
         kids:'Children', addkid:'+ Add child', hpic:'Hotel photo',
         mealplan:'Meal plan', meals:'Meal details',
@@ -641,6 +677,12 @@
       show_opt:{ yes:'Show — separate price sheet', no:'Hide' },
       title_opt:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', dr:'Dr.' },
       kid_opt:{ mstr:'Boy', miss:'Girl' },
+      room_grp:{ occ:'By occupancy', cat:'By category', suite:'Suites' },
+      room_opt:{ single:'Single Room', double:'Double Room', twin:'Twin Room',
+                 triple:'Triple Room', quad:'Quadruple Room', family:'Family Room',
+                 standard:'Standard Room', superior:'Superior Room', deluxe:'Deluxe Room',
+                 exec:'Executive Room', jsuite:'Junior Suite', suite:'Suite',
+                 esuite:'Executive Suite', royal:'Royal Suite', other:'Other — type it in' },
       meal_opt:{ ro:'Room Only — no meals', bb:'Bed & Breakfast', hb:'Half Board — breakfast & dinner',
                  fb:'Full Board — breakfast, lunch & dinner', ai:'All Inclusive', uai:'Ultra All Inclusive',
                  other:'Other — type it in' },
@@ -660,6 +702,11 @@
         price:'Booking total price', k_total:'Total price', k_pay:'Payment status',
         title:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', miss:'Miss', dr:'Dr.' },
         age_f:a=>`${a} yrs`,
+        room:{ single:'Single Room', double:'Double Room', twin:'Twin Room',
+               triple:'Triple Room', quad:'Quadruple Room', family:'Family Room',
+               standard:'Standard Room', superior:'Superior Room', deluxe:'Deluxe Room',
+               exec:'Executive Room', jsuite:'Junior Suite', suite:'Suite',
+               esuite:'Executive Suite', royal:'Royal Suite' },
         meal:{ ro:'Room Only — no meals included', bb:'Bed & Breakfast', hb:'Half Board — breakfast & dinner',
                fb:'Full Board — breakfast, lunch & dinner', ai:'All Inclusive — all meals & drinks',
                uai:'Ultra All Inclusive — all meals, drinks & services' },
@@ -817,7 +864,7 @@
     document.body.setAttribute('data-lang', l);
     $('ui_title').textContent=t.page_title;
     const map={ref:'lbl_ref',confirm:'lbl_confirm',status:'lbl_status',hotel:'lbl_hotel_in',stars:'lbl_stars_in',
-      loc:'lbl_loc_in',zone:'lbl_zone_in',hphone:'lbl_hphone_in',guest:'lbl_guest_in',room:'lbl_room_in',
+      loc:'lbl_loc_in',zone:'lbl_zone_in',hphone:'lbl_hphone_in',guest:'lbl_guest_in',roomtype:'lbl_roomtype_in',room:'lbl_room_in',
       checkin:'lbl_checkin_in',checkout:'lbl_checkout_in',nights:'lbl_nights_in',rooms:'lbl_rooms_in',
       adults:'lbl_adults_in',kids:'lbl_kids_in',hpic:'lbl_hpic_in',
       mealplan:'lbl_mealplan_in',meals:'lbl_meals_in',
@@ -842,6 +889,8 @@
     $('btn_addguest').textContent=t.form.addguest;
     $('btn_addkid').textContent=t.form.addkid;
     Object.keys(t.meal_opt).forEach(k=>{ $('opt_m_'+k).textContent=t.meal_opt[k]; });
+    Object.keys(t.room_opt).forEach(k=>{ $('opt_r_'+k).textContent=t.room_opt[k]; });
+    Object.keys(t.room_grp).forEach(k=>{ $('og_'+k).label=t.room_grp[k]; });
   }
 
   function setLang(l){
@@ -885,7 +934,9 @@
     $('d_loc').textContent=$('loc').value||'—';
     $('d_zone').textContent=$('zone').value||'—';
     $('d_hphone').textContent=$('hphone').value||'—';
-    $('d_room').textContent=$('room').value||'—';
+    const rt=$('roomtype').value;
+    $('room_wrap').style.display = rt==='other' ? '' : 'none';
+    $('d_room').textContent = rt==='other' ? ($('room').value||'—') : d.room[rt];
     $('d_in').textContent=fmtDate($('checkin').value,lang);
     $('d_out').textContent=fmtDate($('checkout').value,lang);
     const mp=$('mealplan').value;
@@ -1155,7 +1206,7 @@
     document.querySelectorAll('input,textarea').forEach(i=>i.value='');
     hotelPhoto='';
     $('children').value='0';
-    $('status').selectedIndex=0; $('stars').selectedIndex=0; $('currency').selectedIndex=0; $('paystat').selectedIndex=0; $('priceshow').selectedIndex=0; $('mealplan').value='bb'; $('rooms').value='1'; $('adults').value='1';
+    $('status').selectedIndex=0; $('stars').selectedIndex=0; $('currency').selectedIndex=0; $('paystat').selectedIndex=0; $('priceshow').selectedIndex=0; $('mealplan').value='bb'; $('roomtype').value='double'; $('rooms').value='1'; $('adults').value='1';
     store.ar={}; store.en={}; store.shared={};
     renderGuestRows();
     initDefaults(); generate();
@@ -1177,7 +1228,7 @@
   function syncNights(){ const n=calcNights($('checkin').value,$('checkout').value); if(n) $('nights').value=n; }
   $('checkin').addEventListener('change',()=>{syncNights();generate();});
   $('checkout').addEventListener('change',()=>{syncNights();generate();});
-  ['rooms','adults','children','cages','nights','stars','status','issuer','issued','price','currency','paystat','priceshow','mealplan'].forEach(id=>$(id).addEventListener('input',generate));
+  ['rooms','adults','children','cages','nights','stars','status','issuer','issued','price','currency','paystat','priceshow','mealplan','roomtype'].forEach(id=>$(id).addEventListener('input',generate));
   $('hpicurl').addEventListener('change',()=>{ hotelPhoto=''; generate(); });
   $('hpicfile').addEventListener('change',e=>{ if(e.target.files[0]) readPhotoFile(e.target.files[0]); });
 
