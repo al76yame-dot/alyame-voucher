@@ -41,6 +41,11 @@
   /* ===================== A4 VOUCHER ===================== */
   .doc-wrap{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 0}
   .view-bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px 10px 0}
+  .grow{display:grid;grid-template-columns:120px 1fr 1fr 34px;gap:6px;margin-bottom:6px}
+  .grow .g-del{border:1px solid #d7d7d7;background:#fff;border-radius:6px;cursor:pointer;
+                color:#b33;font-size:16px;line-height:1;padding:0}
+  .grow .g-del:hover{background:#fdeaea}
+  @media (max-width:560px){ .grow{grid-template-columns:1fr 1fr 34px} .grow .g-title{grid-column:1/-1} }
   body.view-only .panel, body.view-only h1{display:none}
   .voucher{
     width:210mm;min-height:297mm;background:#fff;position:relative;
@@ -234,7 +239,13 @@
       <div><label id="lbl_cages_in">أعمار الأطفال</label><input id="cages" placeholder="5, 9"/></div>
       <div><label id="lbl_room_in">نوع الغرفة</label><input id="room"/></div>
       <div><label id="lbl_meals_in">الوجبات</label><input id="meals"/></div>
-      <div style="grid-column:1/-1"><label id="lbl_guest_in">أسماء النزلاء (سطر لكل اسم)</label><textarea id="guest" rows="3" placeholder="MOHAMED AHMED ALI&#10;SARA MOHAMED"></textarea></div>
+      <div style="grid-column:1/-1">
+        <label id="lbl_guest_in">أسماء النزلاء</label>
+        <div id="guest_rows"></div>
+        <button type="button" class="btn-secondary" id="btn_addguest" style="padding:7px 14px;margin-top:2px"
+                onclick="addGuestRow(true)">+ إضافة نزيل</button>
+        <textarea id="guest" style="display:none"></textarea>
+      </div>
       <div><label id="lbl_gemail_in">إيميل صاحب الحجز</label><input id="gemail" dir="ltr" placeholder="name@mail.com"/></div>
       <div><label id="lbl_gphone_in">هاتف صاحب الحجز</label><input id="gphone" dir="ltr" placeholder="+20 1xx xxx xxxx"/></div>
       <div><label id="lbl_issued_in">تاريخ إصدار القسيمة</label><input id="issued" type="date"/></div>
@@ -501,7 +512,7 @@
       page_title:'نظام إصدار قسائم الحجز الفندقي',
       form:{ ref:'مرجع الحجز', confirm:'رقم التأكيد من الفندق', status:'الحالة',
         hotel:'اسم الفندق', stars:'تصنيف النجوم', loc:'عنوان الفندق', zone:'المدينة / المنطقة', hphone:'هاتف الفندق',
-        guest:'أسماء النزلاء (سطر لكل اسم)', room:'نوع الغرفة', checkin:'تاريخ الدخول', checkout:'تاريخ الخروج',
+        guest:'أسماء النزلاء', addguest:'+ إضافة نزيل', room:'نوع الغرفة', checkin:'تاريخ الدخول', checkout:'تاريخ الخروج',
         nights:'عدد الليالي', rooms:'عدد الغرف', adults:'عدد البالغين',
         children:'عدد الأطفال', cages:'أعمار الأطفال', hpic:'صورة الفندق', meals:'الوجبات',
         gemail:'إيميل صاحب الحجز', gphone:'هاتف صاحب الحجز',
@@ -516,6 +527,8 @@
       status_opt:{ confirmed:'مؤكد', pending:'قيد المراجعة', cancelled:'ملغي' },
       pay_opt:{ none:'بدون إظهار', paid:'مدفوع', unpaid:'غير مدفوع', partial:'مدفوع جزئياً' },
       show_opt:{ yes:'يظهر — ورقة سعر منفصلة', no:'لا يظهر' },
+      title_opt:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', dr:'الدكتور' },
+      gph:{ first:'الاسم الأول', last:'اسم العائلة' },
       doc:{
         co:'اليامي للسفر والسياحة',
         k_name:'الاسم', k_addr2:'العنوان', k_city:'المدينة', k_country:'الدولة', k_phone:'الهاتف',
@@ -529,6 +542,7 @@
         holder:'صاحب الحجز', hname:'اسم صاحب الحجز', hmail:'الإيميل', hphone2:'رقم الهاتف',
         contact:'جهة الاتصال', cname:'الاسم', k_caddr:'العنوان', cmail:'الإيميل', xnotes:'ملاحظات',
         price:'إجمالي قيمة الحجز', k_total:'السعر الإجمالي', k_pay:'حالة الدفع',
+        title:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', dr:'د.' },
         issuer:'صادرة عن', sig:'التوقيع المعتمد',
         page_f:(i,n)=>`صفحة ${i} / ${n}`,
         eco:'نرجو مراعاة المسؤولية البيئية',
@@ -553,7 +567,7 @@
       page_title:'Hotel Voucher Issuing System',
       form:{ ref:'Booking Reference', confirm:'Hotel Confirmation No.', status:'Status',
         hotel:'Hotel Name', stars:'Star Rating', loc:'Hotel Address', zone:'City / Zone', hphone:'Hotel Phone',
-        guest:'Guest Names (one per line)', room:'Room Type', checkin:'Check-in Date', checkout:'Check-out Date',
+        guest:'Guest Names', addguest:'+ Add guest', room:'Room Type', checkin:'Check-in Date', checkout:'Check-out Date',
         nights:'Nights', rooms:'Rooms', adults:'Adults',
         children:'Children', cages:'Children ages', hpic:'Hotel photo', meals:'Meals',
         gemail:'Booking Holder Email', gphone:'Booking Holder Phone',
@@ -568,6 +582,8 @@
       status_opt:{ confirmed:'Confirmed', pending:'Pending', cancelled:'Cancelled' },
       pay_opt:{ none:'Do not show', paid:'Paid', unpaid:'Unpaid', partial:'Partially paid' },
       show_opt:{ yes:'Show — separate price sheet', no:'Hide' },
+      title_opt:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', dr:'Dr.' },
+      gph:{ first:'First name', last:'Last name' },
       doc:{
         co:'ALYAME TRAVEL & TOURISM',
         k_name:'Name', k_addr2:'Address', k_city:'City', k_country:'Country', k_phone:'Phone',
@@ -581,6 +597,7 @@
         holder:'BOOKING HOLDER', hname:'Booking holder name', hmail:'Email', hphone2:'Phone number',
         contact:'CONTACT', cname:'Name', k_caddr:'Address', cmail:'Email', xnotes:'NOTES',
         price:'Booking total price', k_total:'Total price', k_pay:'Payment status',
+        title:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', dr:'Dr.' },
         issuer:'Issued by', sig:'Authorized Signature',
         page_f:(i,n)=>`page ${i} / ${n}`,
         eco:'Please consider your environmental responsibility',
@@ -602,6 +619,77 @@
       }
     }
   };
+
+  /* ---------- Guest rows ----------
+     The hidden #guest textarea stays the single source of truth so storage,
+     language switching and the QR link keep working unchanged. One guest per
+     line, "title|first|last"; a line with no pipe is an older plain name. */
+  const TITLES = ['mr','mrs','ms','mstr','dr'];
+
+  function parseGuestLine(line){
+    const p = String(line).split('|');
+    return p.length>1 ? {t:p[0]||'', f:p[1]||'', l:p[2]||''} : {t:'', f:line, l:''};
+  }
+  const parsedGuests = () =>
+    ($('guest').value||'').split('\n').map(s=>s.trim()).filter(Boolean).map(parseGuestLine);
+
+  function guestFullName(g, d){
+    const t = g.t && d.title[g.t] ? d.title[g.t] : '';
+    return [t, g.f, g.l].map(s=>String(s||'').trim()).filter(Boolean).join(' ');
+  }
+
+  function buildGuestRow(g){
+    const t = T[lang];
+    const row = document.createElement('div');
+    row.className = 'grow';
+
+    const sel = document.createElement('select');
+    sel.className = 'g-title';
+    TITLES.forEach(code=>{
+      const o = document.createElement('option');
+      o.value = code; o.textContent = t.title_opt[code];
+      sel.append(o);
+    });
+    sel.value = TITLES.includes(g.t) ? g.t : 'mr';
+
+    const first = document.createElement('input');
+    first.className='g-first'; first.value=g.f||''; first.placeholder=t.gph.first;
+    const last = document.createElement('input');
+    last.className='g-last'; last.value=g.l||''; last.placeholder=t.gph.last;
+
+    const del = document.createElement('button');
+    del.type='button'; del.className='g-del'; del.textContent='×';
+    del.onclick = ()=>{
+      row.remove();
+      if(!$('guest_rows').children.length) addGuestRow(false);
+      collectGuests();
+    };
+
+    [sel,first,last].forEach(el=>el.addEventListener('input',collectGuests));
+    row.append(sel,first,last,del);
+    return row;
+  }
+
+  function addGuestRow(focus){
+    const row = buildGuestRow({t:'mr',f:'',l:''});
+    $('guest_rows').append(row);
+    if(focus) row.querySelector('.g-first').focus();
+  }
+
+  function renderGuestRows(){
+    const list = parsedGuests();
+    $('guest_rows').replaceChildren(...(list.length?list:[{t:'mr',f:'',l:''}]).map(buildGuestRow));
+  }
+
+  function collectGuests(){
+    $('guest').value = [...$('guest_rows').children].map(r=>{
+      const t = r.querySelector('.g-title').value;
+      const f = r.querySelector('.g-first').value.trim();
+      const l = r.querySelector('.g-last').value.trim();
+      return (f||l) ? `${t}|${f}|${l}` : '';
+    }).filter(Boolean).join('\n');
+    generate();
+  }
 
   const todayISO = () => new Date().toISOString().slice(0,10);
   const addDays = (iso,n)=>{const d=new Date(iso);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
@@ -652,6 +740,7 @@
     $('opt_pay_partial').textContent=t.pay_opt.partial;
     $('opt_ps_yes').textContent=t.show_opt.yes;
     $('opt_ps_no').textContent=t.show_opt.no;
+    $('btn_addguest').textContent=t.form.addguest;
   }
 
   function setLang(l){
@@ -660,7 +749,7 @@
     $('btnAr').classList.toggle('active', l==='ar');
     $('btnEn').classList.toggle('active', l==='en');
     $('doc').setAttribute('data-lang', l);
-    applyFormLang(l); loadForLang(l); generate();
+    applyFormLang(l); loadForLang(l); renderGuestRows(); generate();
     try{ localStorage.setItem('hv:lang', l); }catch(e){}
   }
 
@@ -705,7 +794,7 @@
     const sv=parseInt($('stars').value,10)||0;
     $('d_stars').textContent=sv?'★'.repeat(sv):'';
 
-    const g=($('guest').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
+    const g=parsedGuests().map(x=>guestFullName(x,d)).filter(Boolean);
     $('d_guests').innerHTML = g.length
       ? g.map((n,i)=>`<li><span class="n">${i+1}.</span><span>${esc(n)}</span></li>`).join('')
       : '<li>—</li>';
@@ -843,6 +932,7 @@
       lang = (vl==='en'||vl==='ar') ? vl : 'ar';
       ALL_FIELDS.forEach((f,i)=>{ const el=$(f); if(el && vals[i]!=null) el.value=vals[i]; });
       applyFormLang(lang);
+      renderGuestRows();
       $('doc').setAttribute('data-lang',lang);
       $('btnAr').classList.toggle('active',lang==='ar');
       $('btnEn').classList.toggle('active',lang==='en');
@@ -913,6 +1003,7 @@
     $('children').value='0';
     $('status').selectedIndex=0; $('stars').selectedIndex=0; $('currency').selectedIndex=0; $('paystat').selectedIndex=0; $('priceshow').selectedIndex=0; $('rooms').value='1'; $('adults').value='1';
     store.ar={}; store.en={}; store.shared={};
+    renderGuestRows();
     initDefaults(); generate();
   }
 
@@ -923,7 +1014,7 @@
     hotelPhoto = localStorage.getItem('hv:photo') || '';
   }catch(e){}
 
-  applyFormLang(lang); loadForLang(lang);
+  applyFormLang(lang); loadForLang(lang); renderGuestRows();
   $('doc').setAttribute('data-lang',lang);
   $('btnAr').classList.toggle('active',lang==='ar');
   $('btnEn').classList.toggle('active',lang==='en');
