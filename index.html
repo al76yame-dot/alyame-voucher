@@ -245,7 +245,18 @@
       <input id="children" type="hidden" value="0"/>
       <input id="cages" type="hidden"/>
       <div><label id="lbl_room_in">نوع الغرفة</label><input id="room"/></div>
-      <div><label id="lbl_meals_in">الوجبات</label><input id="meals"/></div>
+      <div><label id="lbl_mealplan_in">نظام الوجبات</label>
+        <select id="mealplan">
+          <option value="ro"    id="opt_m_ro">بدون وجبات — إقامة فقط</option>
+          <option value="bb"    id="opt_m_bb" selected>إفطار</option>
+          <option value="hb"    id="opt_m_hb">نصف إقامة — إفطار وعشاء</option>
+          <option value="fb"    id="opt_m_fb">إقامة كاملة — إفطار وغداء وعشاء</option>
+          <option value="ai"    id="opt_m_ai">شامل جميع الوجبات</option>
+          <option value="uai"   id="opt_m_uai">شامل فاخر</option>
+          <option value="other" id="opt_m_other">أخرى — كتابة يدوية</option>
+        </select>
+      </div>
+      <div id="meals_wrap" style="display:none"><label id="lbl_meals_in">تفاصيل الوجبات</label><input id="meals"/></div>
       <div style="grid-column:1/-1">
         <label id="lbl_guest_in">أسماء النزلاء</label>
         <div id="guest_rows"></div>
@@ -511,7 +522,7 @@
 
   const store = { ar:{}, en:{} };
   const TEXT_FIELDS = ['hotel','loc','zone','guest','kids','room','meals','xnotes'];
-  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat','priceshow'];
+  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat','priceshow','mealplan'];
   let hotelPhoto = '';   // data URL of an uploaded file, when one is used
   let viewMode = false;  // opened from a QR link: show only, never touch saved drafts
   let hasPrice = false;  // a price was entered, so the voucher carries a second sheet
@@ -528,7 +539,8 @@
         hotel:'اسم الفندق', stars:'تصنيف النجوم', loc:'عنوان الفندق', zone:'المدينة / المنطقة', hphone:'هاتف الفندق',
         guest:'أسماء النزلاء', addguest:'+ إضافة نزيل', room:'نوع الغرفة', checkin:'تاريخ الدخول', checkout:'تاريخ الخروج',
         nights:'عدد الليالي', rooms:'عدد الغرف', adults:'عدد البالغين',
-        kids:'الأطفال', addkid:'+ إضافة طفل', hpic:'صورة الفندق', meals:'الوجبات',
+        kids:'الأطفال', addkid:'+ إضافة طفل', hpic:'صورة الفندق',
+        mealplan:'نظام الوجبات', meals:'تفاصيل الوجبات',
         gemail:'إيميل صاحب الحجز', gphone:'هاتف صاحب الحجز',
         issued:'تاريخ إصدار القسيمة', price:'السعر الإجمالي', currency:'العملة', paystat:'حالة الدفع',
         priceshow:'عرض السعر في القسيمة',
@@ -543,6 +555,9 @@
       show_opt:{ yes:'يظهر — ورقة سعر منفصلة', no:'لا يظهر' },
       title_opt:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', dr:'الدكتور' },
       kid_opt:{ mstr:'الطفل', miss:'الطفلة' },
+      meal_opt:{ ro:'بدون وجبات — إقامة فقط', bb:'إفطار', hb:'نصف إقامة — إفطار وعشاء',
+                 fb:'إقامة كاملة — إفطار وغداء وعشاء', ai:'شامل جميع الوجبات', uai:'شامل فاخر',
+                 other:'أخرى — كتابة يدوية' },
       gph:{ first:'الاسم الأول', last:'اسم العائلة', age:'العمر' },
       doc:{
         co:'اليامي للسفر والسياحة',
@@ -560,6 +575,9 @@
         title:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', miss:'الطفلة', dr:'د.' },
         age_f:a=>{ const n=parseInt(a,10); if(isNaN(n)) return a;
                    return n===1?'سنة':n===2?'سنتان':(n>=3&&n<=10)?`${n} سنوات`:`${n} سنة`; },
+        meal:{ ro:'إقامة فقط — بدون وجبات', bb:'إفطار', hb:'نصف إقامة — إفطار وعشاء',
+               fb:'إقامة كاملة — إفطار وغداء وعشاء', ai:'شامل جميع الوجبات والمشروبات',
+               uai:'شامل فاخر — جميع الوجبات والمشروبات والخدمات' },
         issuer:'صادرة عن', sig:'التوقيع المعتمد',
         page_f:(i,n)=>`صفحة ${i} / ${n}`,
         eco:'نرجو مراعاة المسؤولية البيئية',
@@ -586,7 +604,8 @@
         hotel:'Hotel Name', stars:'Star Rating', loc:'Hotel Address', zone:'City / Zone', hphone:'Hotel Phone',
         guest:'Guest Names', addguest:'+ Add guest', room:'Room Type', checkin:'Check-in Date', checkout:'Check-out Date',
         nights:'Nights', rooms:'Rooms', adults:'Adults',
-        kids:'Children', addkid:'+ Add child', hpic:'Hotel photo', meals:'Meals',
+        kids:'Children', addkid:'+ Add child', hpic:'Hotel photo',
+        mealplan:'Meal plan', meals:'Meal details',
         gemail:'Booking Holder Email', gphone:'Booking Holder Phone',
         issued:'Voucher Issue Date', price:'Total Price', currency:'Currency', paystat:'Payment Status',
         priceshow:'Show price on the voucher',
@@ -601,6 +620,9 @@
       show_opt:{ yes:'Show — separate price sheet', no:'Hide' },
       title_opt:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', dr:'Dr.' },
       kid_opt:{ mstr:'Boy', miss:'Girl' },
+      meal_opt:{ ro:'Room Only — no meals', bb:'Bed & Breakfast', hb:'Half Board — breakfast & dinner',
+                 fb:'Full Board — breakfast, lunch & dinner', ai:'All Inclusive', uai:'Ultra All Inclusive',
+                 other:'Other — type it in' },
       gph:{ first:'First name', last:'Last name', age:'Age' },
       doc:{
         co:'ALYAME TRAVEL & TOURISM',
@@ -617,6 +639,9 @@
         price:'Booking total price', k_total:'Total price', k_pay:'Payment status',
         title:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', miss:'Miss', dr:'Dr.' },
         age_f:a=>`${a} yrs`,
+        meal:{ ro:'Room Only — no meals included', bb:'Bed & Breakfast', hb:'Half Board — breakfast & dinner',
+               fb:'Full Board — breakfast, lunch & dinner', ai:'All Inclusive — all meals & drinks',
+               uai:'Ultra All Inclusive — all meals, drinks & services' },
         issuer:'Issued by', sig:'Authorized Signature',
         page_f:(i,n)=>`page ${i} / ${n}`,
         eco:'Please consider your environmental responsibility',
@@ -772,7 +797,7 @@
       loc:'lbl_loc_in',zone:'lbl_zone_in',hphone:'lbl_hphone_in',guest:'lbl_guest_in',room:'lbl_room_in',
       checkin:'lbl_checkin_in',checkout:'lbl_checkout_in',nights:'lbl_nights_in',rooms:'lbl_rooms_in',
       adults:'lbl_adults_in',kids:'lbl_kids_in',hpic:'lbl_hpic_in',
-      meals:'lbl_meals_in',gemail:'lbl_gemail_in',gphone:'lbl_gphone_in',
+      mealplan:'lbl_mealplan_in',meals:'lbl_meals_in',gemail:'lbl_gemail_in',gphone:'lbl_gphone_in',
       issued:'lbl_issued_in',price:'lbl_price_in',currency:'lbl_currency_in',paystat:'lbl_paystat_in',
       priceshow:'lbl_priceshow_in',
       issuer:'lbl_issuer_in',xnotes:'lbl_notes_in'};
@@ -793,6 +818,7 @@
     $('opt_ps_no').textContent=t.show_opt.no;
     $('btn_addguest').textContent=t.form.addguest;
     $('btn_addkid').textContent=t.form.addkid;
+    Object.keys(t.meal_opt).forEach(k=>{ $('opt_m_'+k).textContent=t.meal_opt[k]; });
   }
 
   function setLang(l){
@@ -841,7 +867,9 @@
     $('d_out').textContent=fmtDate($('checkout').value,lang);
     $('d_gemail').textContent=$('gemail').value||'—';
     $('d_gphone').textContent=$('gphone').value||'—';
-    $('d_supp').textContent=$('meals').value||'—';
+    const mp=$('mealplan').value;
+    $('meals_wrap').style.display = mp==='other' ? '' : 'none';
+    $('d_supp').textContent = mp==='other' ? ($('meals').value||'—') : d.meal[mp];
 
     const sv=parseInt($('stars').value,10)||0;
     $('d_stars').textContent=sv?'★'.repeat(sv):'';
@@ -1059,7 +1087,7 @@
     document.querySelectorAll('input,textarea').forEach(i=>i.value='');
     hotelPhoto='';
     $('children').value='0';
-    $('status').selectedIndex=0; $('stars').selectedIndex=0; $('currency').selectedIndex=0; $('paystat').selectedIndex=0; $('priceshow').selectedIndex=0; $('rooms').value='1'; $('adults').value='1';
+    $('status').selectedIndex=0; $('stars').selectedIndex=0; $('currency').selectedIndex=0; $('paystat').selectedIndex=0; $('priceshow').selectedIndex=0; $('mealplan').value='bb'; $('rooms').value='1'; $('adults').value='1';
     store.ar={}; store.en={}; store.shared={};
     renderGuestRows();
     initDefaults(); generate();
@@ -1081,7 +1109,7 @@
   function syncNights(){ const n=calcNights($('checkin').value,$('checkout').value); if(n) $('nights').value=n; }
   $('checkin').addEventListener('change',()=>{syncNights();generate();});
   $('checkout').addEventListener('change',()=>{syncNights();generate();});
-  ['rooms','adults','children','cages','nights','stars','status','issuer','issued','price','currency','paystat','priceshow'].forEach(id=>$(id).addEventListener('input',generate));
+  ['rooms','adults','children','cages','nights','stars','status','issuer','issued','price','currency','paystat','priceshow','mealplan'].forEach(id=>$(id).addEventListener('input',generate));
   $('hpicurl').addEventListener('change',()=>{ hotelPhoto=''; generate(); });
   $('hpicfile').addEventListener('change',e=>{ if(e.target.files[0]) readPhotoFile(e.target.files[0]); });
 
