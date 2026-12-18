@@ -257,6 +257,12 @@
           <option value="partial" id="opt_pay_partial">مدفوع جزئياً</option>
         </select>
       </div>
+      <div><label id="lbl_priceshow_in">عرض السعر في القسيمة</label>
+        <select id="priceshow">
+          <option value="yes" id="opt_ps_yes">يظهر — ورقة سعر منفصلة</option>
+          <option value="no" id="opt_ps_no">لا يظهر</option>
+        </select>
+      </div>
       <div><label id="lbl_issuer_in">الموظف المختص</label>
         <select id="issuer">
           <option value="Basent">Basent</option>
@@ -480,7 +486,7 @@
 
   const store = { ar:{}, en:{} };
   const TEXT_FIELDS = ['hotel','loc','zone','guest','room','meals','xnotes'];
-  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat'];
+  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat','priceshow'];
   let hotelPhoto = '';   // data URL of an uploaded file, when one is used
   let viewMode = false;  // opened from a QR link: show only, never touch saved drafts
   let hasPrice = false;  // a price was entered, so the voucher carries a second sheet
@@ -500,6 +506,7 @@
         children:'عدد الأطفال', cages:'أعمار الأطفال', hpic:'صورة الفندق', meals:'الوجبات',
         gemail:'إيميل صاحب الحجز', gphone:'هاتف صاحب الحجز',
         issued:'تاريخ إصدار القسيمة', price:'السعر الإجمالي', currency:'العملة', paystat:'حالة الدفع',
+        priceshow:'عرض السعر في القسيمة',
         issuer:'الموظف المختص', xnotes:'ملاحظات إضافية (اختياري)',
         gen:'توليد القسيمة', print:'طباعة / PDF', reset:'مسح', install:'تثبيت' },
       ph:{ ref:'MR-2026-0001', confirm:'HTL-CONF-XXXXXX', hotel:'فندق ريجنسي بالاس',
@@ -508,6 +515,7 @@
         nights:'تلقائي', gemail:'name@mail.com', gphone:'+20 1xx xxx xxxx' },
       status_opt:{ confirmed:'مؤكد', pending:'قيد المراجعة', cancelled:'ملغي' },
       pay_opt:{ none:'بدون إظهار', paid:'مدفوع', unpaid:'غير مدفوع', partial:'مدفوع جزئياً' },
+      show_opt:{ yes:'يظهر — ورقة سعر منفصلة', no:'لا يظهر' },
       doc:{
         co:'اليامي للسفر والسياحة',
         k_name:'الاسم', k_addr2:'العنوان', k_city:'المدينة', k_country:'الدولة', k_phone:'الهاتف',
@@ -550,6 +558,7 @@
         children:'Children', cages:'Children ages', hpic:'Hotel photo', meals:'Meals',
         gemail:'Booking Holder Email', gphone:'Booking Holder Phone',
         issued:'Voucher Issue Date', price:'Total Price', currency:'Currency', paystat:'Payment Status',
+        priceshow:'Show price on the voucher',
         issuer:'Issued By', xnotes:'Additional Notes (optional)',
         gen:'Generate Voucher', print:'Print / PDF', reset:'Reset', install:'Install' },
       ph:{ ref:'MR-2026-0001', confirm:'HTL-CONF-XXXXXX', hotel:'Regency Palace Hotel',
@@ -558,6 +567,7 @@
         nights:'Auto', gemail:'name@mail.com', gphone:'+20 1xx xxx xxxx' },
       status_opt:{ confirmed:'Confirmed', pending:'Pending', cancelled:'Cancelled' },
       pay_opt:{ none:'Do not show', paid:'Paid', unpaid:'Unpaid', partial:'Partially paid' },
+      show_opt:{ yes:'Show — separate price sheet', no:'Hide' },
       doc:{
         co:'ALYAME TRAVEL & TOURISM',
         k_name:'Name', k_addr2:'Address', k_city:'City', k_country:'Country', k_phone:'Phone',
@@ -625,6 +635,7 @@
       adults:'lbl_adults_in',children:'lbl_children_in',cages:'lbl_cages_in',hpic:'lbl_hpic_in',
       meals:'lbl_meals_in',gemail:'lbl_gemail_in',gphone:'lbl_gphone_in',
       issued:'lbl_issued_in',price:'lbl_price_in',currency:'lbl_currency_in',paystat:'lbl_paystat_in',
+      priceshow:'lbl_priceshow_in',
       issuer:'lbl_issuer_in',xnotes:'lbl_notes_in'};
     Object.keys(map).forEach(k=>{ const el=$(map[k]); if(el) el.textContent=t.form[k]; });
     $('btn_gen').textContent=t.form.gen;
@@ -639,6 +650,8 @@
     $('opt_pay_paid').textContent=t.pay_opt.paid;
     $('opt_pay_unpaid').textContent=t.pay_opt.unpaid;
     $('opt_pay_partial').textContent=t.pay_opt.partial;
+    $('opt_ps_yes').textContent=t.show_opt.yes;
+    $('opt_ps_no').textContent=t.show_opt.no;
   }
 
   function setLang(l){
@@ -720,7 +733,7 @@
     // which is what goes to the hotel.
     const rawP=($('price').value||'').replace(/[^\d.,-]/g,'').replace(/,/g,'').trim();
     const pNum=parseFloat(rawP);
-    hasPrice = !(rawP==='' || isNaN(pNum));
+    hasPrice = !(rawP==='' || isNaN(pNum)) && $('priceshow').value!=='no';
     $('doc2').style.display = hasPrice ? '' : 'none';
     $('doc2').setAttribute('data-lang',lang);
     if(hasPrice){
@@ -898,7 +911,7 @@
     document.querySelectorAll('input,textarea').forEach(i=>i.value='');
     hotelPhoto='';
     $('children').value='0';
-    $('status').selectedIndex=0; $('stars').selectedIndex=0; $('currency').selectedIndex=0; $('paystat').selectedIndex=0; $('rooms').value='1'; $('adults').value='1';
+    $('status').selectedIndex=0; $('stars').selectedIndex=0; $('currency').selectedIndex=0; $('paystat').selectedIndex=0; $('priceshow').selectedIndex=0; $('rooms').value='1'; $('adults').value='1';
     store.ar={}; store.en={}; store.shared={};
     initDefaults(); generate();
   }
@@ -919,7 +932,7 @@
   function syncNights(){ const n=calcNights($('checkin').value,$('checkout').value); if(n) $('nights').value=n; }
   $('checkin').addEventListener('change',()=>{syncNights();generate();});
   $('checkout').addEventListener('change',()=>{syncNights();generate();});
-  ['rooms','adults','children','cages','nights','stars','status','issuer','issued','price','currency','paystat'].forEach(id=>$(id).addEventListener('input',generate));
+  ['rooms','adults','children','cages','nights','stars','status','issuer','issued','price','currency','paystat','priceshow'].forEach(id=>$(id).addEventListener('input',generate));
   $('hpicurl').addEventListener('change',()=>{ hotelPhoto=''; generate(); });
   $('hpicfile').addEventListener('change',e=>{ if(e.target.files[0]) readPhotoFile(e.target.files[0]); });
 
