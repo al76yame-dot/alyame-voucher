@@ -45,7 +45,12 @@
   .grow .g-del{border:1px solid #d7d7d7;background:#fff;border-radius:6px;cursor:pointer;
                 color:#b33;font-size:16px;line-height:1;padding:0}
   .grow .g-del:hover{background:#fdeaea}
-  @media (max-width:560px){ .grow{grid-template-columns:1fr 1fr 34px} .grow .g-title{grid-column:1/-1} }
+  .grow.krow{grid-template-columns:120px 1fr 1fr 74px 34px}
+  @media (max-width:560px){
+    .grow{grid-template-columns:1fr 1fr 34px}
+    .grow.krow{grid-template-columns:1fr 1fr 74px 34px}
+    .grow .g-title{grid-column:1/-1}
+  }
   body.view-only .panel, body.view-only h1{display:none}
   .voucher{
     width:210mm;min-height:297mm;background:#fff;position:relative;
@@ -235,8 +240,10 @@
       <div><label id="lbl_nights_in">عدد الليالي</label><input id="nights" type="number" min="1"/></div>
       <div><label id="lbl_rooms_in">عدد الغرف</label><input id="rooms" type="number" min="1" value="1"/></div>
       <div><label id="lbl_adults_in">عدد البالغين</label><input id="adults" type="number" min="1" value="1"/></div>
-      <div><label id="lbl_children_in">عدد الأطفال</label><input id="children" type="number" min="0" value="0"/></div>
-      <div><label id="lbl_cages_in">أعمار الأطفال</label><input id="cages" placeholder="5, 9"/></div>
+      <!-- Both are derived from the child rows below and kept only so storage,
+           the occupancy line and the QR link carry on unchanged. -->
+      <input id="children" type="hidden" value="0"/>
+      <input id="cages" type="hidden"/>
       <div><label id="lbl_room_in">نوع الغرفة</label><input id="room"/></div>
       <div><label id="lbl_meals_in">الوجبات</label><input id="meals"/></div>
       <div style="grid-column:1/-1">
@@ -245,6 +252,13 @@
         <button type="button" class="btn-secondary" id="btn_addguest" style="padding:7px 14px;margin-top:2px"
                 onclick="addGuestRow(true)">+ إضافة نزيل</button>
         <textarea id="guest" style="display:none"></textarea>
+      </div>
+      <div style="grid-column:1/-1">
+        <label id="lbl_kids_in">الأطفال</label>
+        <div id="kid_rows"></div>
+        <button type="button" class="btn-secondary" id="btn_addkid" style="padding:7px 14px;margin-top:2px"
+                onclick="addKidRow(true)">+ إضافة طفل</button>
+        <textarea id="kids" style="display:none"></textarea>
       </div>
       <div><label id="lbl_gemail_in">إيميل صاحب الحجز</label><input id="gemail" dir="ltr" placeholder="name@mail.com"/></div>
       <div><label id="lbl_gphone_in">هاتف صاحب الحجز</label><input id="gphone" dir="ltr" placeholder="+20 1xx xxx xxxx"/></div>
@@ -496,7 +510,7 @@
   let lang = 'ar';
 
   const store = { ar:{}, en:{} };
-  const TEXT_FIELDS = ['hotel','loc','zone','guest','room','meals','xnotes'];
+  const TEXT_FIELDS = ['hotel','loc','zone','guest','kids','room','meals','xnotes'];
   const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat','priceshow'];
   let hotelPhoto = '';   // data URL of an uploaded file, when one is used
   let viewMode = false;  // opened from a QR link: show only, never touch saved drafts
@@ -514,7 +528,7 @@
         hotel:'اسم الفندق', stars:'تصنيف النجوم', loc:'عنوان الفندق', zone:'المدينة / المنطقة', hphone:'هاتف الفندق',
         guest:'أسماء النزلاء', addguest:'+ إضافة نزيل', room:'نوع الغرفة', checkin:'تاريخ الدخول', checkout:'تاريخ الخروج',
         nights:'عدد الليالي', rooms:'عدد الغرف', adults:'عدد البالغين',
-        children:'عدد الأطفال', cages:'أعمار الأطفال', hpic:'صورة الفندق', meals:'الوجبات',
+        kids:'الأطفال', addkid:'+ إضافة طفل', hpic:'صورة الفندق', meals:'الوجبات',
         gemail:'إيميل صاحب الحجز', gphone:'هاتف صاحب الحجز',
         issued:'تاريخ إصدار القسيمة', price:'السعر الإجمالي', currency:'العملة', paystat:'حالة الدفع',
         priceshow:'عرض السعر في القسيمة',
@@ -528,7 +542,8 @@
       pay_opt:{ none:'بدون إظهار', paid:'مدفوع', unpaid:'غير مدفوع', partial:'مدفوع جزئياً' },
       show_opt:{ yes:'يظهر — ورقة سعر منفصلة', no:'لا يظهر' },
       title_opt:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', dr:'الدكتور' },
-      gph:{ first:'الاسم الأول', last:'اسم العائلة' },
+      kid_opt:{ mstr:'الطفل', miss:'الطفلة' },
+      gph:{ first:'الاسم الأول', last:'اسم العائلة', age:'العمر' },
       doc:{
         co:'اليامي للسفر والسياحة',
         k_name:'الاسم', k_addr2:'العنوان', k_city:'المدينة', k_country:'الدولة', k_phone:'الهاتف',
@@ -542,7 +557,9 @@
         holder:'صاحب الحجز', hname:'اسم صاحب الحجز', hmail:'الإيميل', hphone2:'رقم الهاتف',
         contact:'جهة الاتصال', cname:'الاسم', k_caddr:'العنوان', cmail:'الإيميل', xnotes:'ملاحظات',
         price:'إجمالي قيمة الحجز', k_total:'السعر الإجمالي', k_pay:'حالة الدفع',
-        title:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', dr:'د.' },
+        title:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', miss:'الطفلة', dr:'د.' },
+        age_f:a=>{ const n=parseInt(a,10); if(isNaN(n)) return a;
+                   return n===1?'سنة':n===2?'سنتان':(n>=3&&n<=10)?`${n} سنوات`:`${n} سنة`; },
         issuer:'صادرة عن', sig:'التوقيع المعتمد',
         page_f:(i,n)=>`صفحة ${i} / ${n}`,
         eco:'نرجو مراعاة المسؤولية البيئية',
@@ -569,7 +586,7 @@
         hotel:'Hotel Name', stars:'Star Rating', loc:'Hotel Address', zone:'City / Zone', hphone:'Hotel Phone',
         guest:'Guest Names', addguest:'+ Add guest', room:'Room Type', checkin:'Check-in Date', checkout:'Check-out Date',
         nights:'Nights', rooms:'Rooms', adults:'Adults',
-        children:'Children', cages:'Children ages', hpic:'Hotel photo', meals:'Meals',
+        kids:'Children', addkid:'+ Add child', hpic:'Hotel photo', meals:'Meals',
         gemail:'Booking Holder Email', gphone:'Booking Holder Phone',
         issued:'Voucher Issue Date', price:'Total Price', currency:'Currency', paystat:'Payment Status',
         priceshow:'Show price on the voucher',
@@ -583,7 +600,8 @@
       pay_opt:{ none:'Do not show', paid:'Paid', unpaid:'Unpaid', partial:'Partially paid' },
       show_opt:{ yes:'Show — separate price sheet', no:'Hide' },
       title_opt:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', dr:'Dr.' },
-      gph:{ first:'First name', last:'Last name' },
+      kid_opt:{ mstr:'Boy', miss:'Girl' },
+      gph:{ first:'First name', last:'Last name', age:'Age' },
       doc:{
         co:'ALYAME TRAVEL & TOURISM',
         k_name:'Name', k_addr2:'Address', k_city:'City', k_country:'Country', k_phone:'Phone',
@@ -597,7 +615,8 @@
         holder:'BOOKING HOLDER', hname:'Booking holder name', hmail:'Email', hphone2:'Phone number',
         contact:'CONTACT', cname:'Name', k_caddr:'Address', cmail:'Email', xnotes:'NOTES',
         price:'Booking total price', k_total:'Total price', k_pay:'Payment status',
-        title:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', dr:'Dr.' },
+        title:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', miss:'Miss', dr:'Dr.' },
+        age_f:a=>`${a} yrs`,
         issuer:'Issued by', sig:'Authorized Signature',
         page_f:(i,n)=>`page ${i} / ${n}`,
         eco:'Please consider your environmental responsibility',
@@ -625,69 +644,101 @@
      language switching and the QR link keep working unchanged. One guest per
      line, "title|first|last"; a line with no pipe is an older plain name. */
   const TITLES = ['mr','mrs','ms','mstr','dr'];
+  const KID_TITLES = ['mstr','miss'];
+  // Adults and children share the machinery; a child row adds an age box.
+  const PEOPLE = {
+    guest:{ field:'guest', rows:'guest_rows', titles:TITLES, def:'mr',  age:false },
+    kids: { field:'kids',  rows:'kid_rows',   titles:KID_TITLES, def:'mstr', age:true  }
+  };
 
-  function parseGuestLine(line){
+  function parsePersonLine(line){
     const p = String(line).split('|');
-    return p.length>1 ? {t:p[0]||'', f:p[1]||'', l:p[2]||''} : {t:'', f:line, l:''};
+    return p.length>1 ? {t:p[0]||'', f:p[1]||'', l:p[2]||'', a:p[3]||''} : {t:'', f:line, l:'', a:''};
   }
-  const parsedGuests = () =>
-    ($('guest').value||'').split('\n').map(s=>s.trim()).filter(Boolean).map(parseGuestLine);
+  const parsePeople = kind =>
+    ($(PEOPLE[kind].field).value||'').split('\n').map(s=>s.trim()).filter(Boolean).map(parsePersonLine);
+  const parsedGuests = () => parsePeople('guest');
 
   function guestFullName(g, d){
     const t = g.t && d.title[g.t] ? d.title[g.t] : '';
     return [t, g.f, g.l].map(s=>String(s||'').trim()).filter(Boolean).join(' ');
   }
 
-  function buildGuestRow(g){
-    const t = T[lang];
+  function buildPersonRow(kind, g){
+    const cfg = PEOPLE[kind], t = T[lang];
     const row = document.createElement('div');
-    row.className = 'grow';
+    row.className = 'grow' + (cfg.age ? ' krow' : '');
 
     const sel = document.createElement('select');
     sel.className = 'g-title';
-    TITLES.forEach(code=>{
+    cfg.titles.forEach(code=>{
       const o = document.createElement('option');
-      o.value = code; o.textContent = t.title_opt[code];
+      o.value = code;
+      o.textContent = (cfg.age ? t.kid_opt : t.title_opt)[code];
       sel.append(o);
     });
-    sel.value = TITLES.includes(g.t) ? g.t : 'mr';
+    sel.value = cfg.titles.includes(g.t) ? g.t : cfg.def;
 
     const first = document.createElement('input');
     first.className='g-first'; first.value=g.f||''; first.placeholder=t.gph.first;
     const last = document.createElement('input');
     last.className='g-last'; last.value=g.l||''; last.placeholder=t.gph.last;
+    const fields = [sel,first,last];
+
+    if(cfg.age){
+      const age = document.createElement('input');
+      age.className='g-age'; age.type='number'; age.min='0'; age.max='17';
+      age.value=g.a||''; age.placeholder=t.gph.age;
+      fields.push(age);
+    }
 
     const del = document.createElement('button');
     del.type='button'; del.className='g-del'; del.textContent='×';
     del.onclick = ()=>{
       row.remove();
-      if(!$('guest_rows').children.length) addGuestRow(false);
-      collectGuests();
+      if(kind==='guest' && !$(cfg.rows).children.length) addGuestRow(false);
+      collectPeople(kind);
     };
 
-    [sel,first,last].forEach(el=>el.addEventListener('input',collectGuests));
-    row.append(sel,first,last,del);
+    fields.forEach(el=>el.addEventListener('input',()=>collectPeople(kind)));
+    row.append(...fields, del);
     return row;
   }
 
-  function addGuestRow(focus){
-    const row = buildGuestRow({t:'mr',f:'',l:''});
-    $('guest_rows').append(row);
+  function addPersonRow(kind, focus){
+    const cfg = PEOPLE[kind];
+    const row = buildPersonRow(kind, {t:cfg.def,f:'',l:'',a:''});
+    $(cfg.rows).append(row);
     if(focus) row.querySelector('.g-first').focus();
   }
+  const addGuestRow = focus => addPersonRow('guest', focus);
+  const addKidRow   = focus => addPersonRow('kids',  focus);
 
-  function renderGuestRows(){
-    const list = parsedGuests();
-    $('guest_rows').replaceChildren(...(list.length?list:[{t:'mr',f:'',l:''}]).map(buildGuestRow));
+  function renderPeopleRows(){
+    Object.keys(PEOPLE).forEach(kind=>{
+      const cfg = PEOPLE[kind];
+      let list = parsePeople(kind);
+      if(!list.length && kind==='guest') list = [{t:cfg.def,f:'',l:'',a:''}];
+      $(cfg.rows).replaceChildren(...list.map(g=>buildPersonRow(kind,g)));
+    });
   }
+  const renderGuestRows = renderPeopleRows;
 
-  function collectGuests(){
-    $('guest').value = [...$('guest_rows').children].map(r=>{
-      const t = r.querySelector('.g-title').value;
-      const f = r.querySelector('.g-first').value.trim();
-      const l = r.querySelector('.g-last').value.trim();
-      return (f||l) ? `${t}|${f}|${l}` : '';
-    }).filter(Boolean).join('\n');
+  function collectPeople(kind){
+    const cfg = PEOPLE[kind];
+    const people = [...$(cfg.rows).children].map(r=>({
+      t: r.querySelector('.g-title').value,
+      f: r.querySelector('.g-first').value.trim(),
+      l: r.querySelector('.g-last').value.trim(),
+      a: cfg.age ? r.querySelector('.g-age').value.trim() : ''
+    })).filter(p=>p.f||p.l);
+
+    $(cfg.field).value = people.map(p=>`${p.t}|${p.f}|${p.l}${cfg.age?'|'+p.a:''}`).join('\n');
+
+    if(cfg.age){                      // keep the old count/ages fields in step
+      $('children').value = people.length;
+      $('cages').value = people.map(p=>p.a).filter(Boolean).join(', ');
+    }
     generate();
   }
 
@@ -720,7 +771,7 @@
     const map={ref:'lbl_ref',confirm:'lbl_confirm',status:'lbl_status',hotel:'lbl_hotel_in',stars:'lbl_stars_in',
       loc:'lbl_loc_in',zone:'lbl_zone_in',hphone:'lbl_hphone_in',guest:'lbl_guest_in',room:'lbl_room_in',
       checkin:'lbl_checkin_in',checkout:'lbl_checkout_in',nights:'lbl_nights_in',rooms:'lbl_rooms_in',
-      adults:'lbl_adults_in',children:'lbl_children_in',cages:'lbl_cages_in',hpic:'lbl_hpic_in',
+      adults:'lbl_adults_in',kids:'lbl_kids_in',hpic:'lbl_hpic_in',
       meals:'lbl_meals_in',gemail:'lbl_gemail_in',gphone:'lbl_gphone_in',
       issued:'lbl_issued_in',price:'lbl_price_in',currency:'lbl_currency_in',paystat:'lbl_paystat_in',
       priceshow:'lbl_priceshow_in',
@@ -741,6 +792,7 @@
     $('opt_ps_yes').textContent=t.show_opt.yes;
     $('opt_ps_no').textContent=t.show_opt.no;
     $('btn_addguest').textContent=t.form.addguest;
+    $('btn_addkid').textContent=t.form.addkid;
   }
 
   function setLang(l){
@@ -794,15 +846,21 @@
     const sv=parseInt($('stars').value,10)||0;
     $('d_stars').textContent=sv?'★'.repeat(sv):'';
 
-    const g=parsedGuests().map(x=>guestFullName(x,d)).filter(Boolean);
+    const adultNames=parsedGuests().map(x=>guestFullName(x,d)).filter(Boolean);
+    const kidPeople=parsePeople('kids');
+    const kidNames=kidPeople.map(x=>{
+      const n=guestFullName(x,d);
+      return n ? (x.a ? `${n} (${d.age_f(x.a)})` : n) : '';
+    }).filter(Boolean);
+    const g=adultNames.concat(kidNames);
     $('d_guests').innerHTML = g.length
       ? g.map((n,i)=>`<li><span class="n">${i+1}.</span><span>${esc(n)}</span></li>`).join('')
       : '<li>—</li>';
-    $('d_holder').textContent = g[0] || '—';
+    $('d_holder').textContent = adultNames[0] || g[0] || '—';
 
     const r=parseInt($('rooms').value,10)||1;
-    const a=parseInt($('adults').value,10)||g.length||1;
-    const ch=parseInt($('children').value,10)||0;
+    const a=parseInt($('adults').value,10)||adultNames.length||1;
+    const ch=kidPeople.length || parseInt($('children').value,10) || 0;
     $('d_roomsline').textContent=d.occ_f(a,ch,($('cages').value||'').trim(),r);
 
     applyPhoto();
