@@ -760,6 +760,8 @@
     if(cfg.age){                      // keep the old count/ages fields in step
       $('children').value = people.length;
       $('cages').value = people.map(p=>p.a).filter(Boolean).join(', ');
+    } else if(people.length){
+      $('adults').value = people.length;
     }
     generate();
   }
