@@ -213,7 +213,10 @@
           <option value="cancelled" id="opt_cancelled">ملغي</option>
         </select>
       </div>
-      <div><label id="lbl_hotel_in">اسم الفندق</label><input id="hotel"/></div>
+      <div><label id="lbl_hotel_in">اسم الفندق</label>
+        <input id="hotel" list="hotels_dl" autocomplete="off"/>
+        <datalist id="hotels_dl"></datalist>
+      </div>
       <div><label id="lbl_stars_in">تصنيف النجوم</label>
         <select id="stars">
           <option value="5">★★★★★</option>
@@ -271,8 +274,6 @@
                 onclick="addKidRow(true)">+ إضافة طفل</button>
         <textarea id="kids" style="display:none"></textarea>
       </div>
-      <div><label id="lbl_gemail_in">إيميل صاحب الحجز</label><input id="gemail" dir="ltr" placeholder="name@mail.com"/></div>
-      <div><label id="lbl_gphone_in">هاتف صاحب الحجز</label><input id="gphone" dir="ltr" placeholder="+20 1xx xxx xxxx"/></div>
       <div><label id="lbl_issued_in">تاريخ إصدار القسيمة</label><input id="issued" type="date"/></div>
       <div><label id="lbl_price_in">السعر الإجمالي</label><input id="price" dir="ltr" placeholder="0.00"/></div>
       <div><label id="lbl_currency_in">العملة</label>
@@ -436,8 +437,6 @@
             </div>
             <div class="sb">
               <div><b id="d_k_hname">Booking holder name</b>: <span id="d_holder">—</span></div>
-              <div><b id="d_k_hmail">Email</b>: <span class="ltr" id="d_gemail">—</span></div>
-              <div><b id="d_k_hphone2">Phone number</b>: <span class="ltr" id="d_gphone">—</span></div>
             </div>
           </div>
 
@@ -522,7 +521,7 @@
 
   const store = { ar:{}, en:{} };
   const TEXT_FIELDS = ['hotel','loc','zone','guest','kids','room','meals','xnotes'];
-  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','gemail','gphone','issuer','hpicurl','issued','price','currency','paystat','priceshow','mealplan'];
+  const SHARED_FIELDS = ['ref','confirm','status','stars','hphone','checkin','checkout','nights','rooms','adults','children','cages','issuer','hpicurl','issued','price','currency','paystat','priceshow','mealplan'];
   let hotelPhoto = '';   // data URL of an uploaded file, when one is used
   let viewMode = false;  // opened from a QR link: show only, never touch saved drafts
   let hasPrice = false;  // a price was entered, so the voucher carries a second sheet
@@ -541,7 +540,6 @@
         nights:'عدد الليالي', rooms:'عدد الغرف', adults:'عدد البالغين',
         kids:'الأطفال', addkid:'+ إضافة طفل', hpic:'صورة الفندق',
         mealplan:'نظام الوجبات', meals:'تفاصيل الوجبات',
-        gemail:'إيميل صاحب الحجز', gphone:'هاتف صاحب الحجز',
         issued:'تاريخ إصدار القسيمة', price:'السعر الإجمالي', currency:'العملة', paystat:'حالة الدفع',
         priceshow:'عرض السعر في القسيمة',
         issuer:'الموظف المختص', xnotes:'ملاحظات إضافية (اختياري)',
@@ -549,7 +547,7 @@
       ph:{ ref:'MR-2026-0001', confirm:'HTL-CONF-XXXXXX', hotel:'فندق ريجنسي بالاس',
         loc:'شارع العروبة، مصر الجديدة، القاهرة', zone:'محافظة القاهرة', hphone:'+20 2 2696 0000',
         guest:'MOHAMED AHMED ALI\nSARA MOHAMED', room:'جناح ملكي', meals:'إفطار بوفيه',
-        nights:'تلقائي', gemail:'name@mail.com', gphone:'+20 1xx xxx xxxx' },
+        nights:'تلقائي' },
       status_opt:{ confirmed:'مؤكد', pending:'قيد المراجعة', cancelled:'ملغي' },
       pay_opt:{ none:'بدون إظهار', paid:'مدفوع', unpaid:'غير مدفوع', partial:'مدفوع جزئياً' },
       show_opt:{ yes:'يظهر — ورقة سعر منفصلة', no:'لا يظهر' },
@@ -569,7 +567,7 @@
         hotel:'الفندق', in:'تاريخ الدخول', out:'تاريخ الخروج', nights:'الليالي',
         addr:'عنوان الفندق', zone:'المنطقة', hphone:'الهاتف', roomtype:'نوع الغرفة',
         rooms:'الغرف', guests:'النزلاء', supp:'الوجبات والخدمات', others:'شروط وأحكام',
-        holder:'صاحب الحجز', hname:'اسم صاحب الحجز', hmail:'الإيميل', hphone2:'رقم الهاتف',
+        holder:'صاحب الحجز', hname:'اسم صاحب الحجز',
         contact:'جهة الاتصال', cname:'الاسم', k_caddr:'العنوان', cmail:'الإيميل', xnotes:'ملاحظات',
         price:'إجمالي قيمة الحجز', k_total:'السعر الإجمالي', k_pay:'حالة الدفع',
         title:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', miss:'الطفلة', dr:'د.' },
@@ -606,7 +604,6 @@
         nights:'Nights', rooms:'Rooms', adults:'Adults',
         kids:'Children', addkid:'+ Add child', hpic:'Hotel photo',
         mealplan:'Meal plan', meals:'Meal details',
-        gemail:'Booking Holder Email', gphone:'Booking Holder Phone',
         issued:'Voucher Issue Date', price:'Total Price', currency:'Currency', paystat:'Payment Status',
         priceshow:'Show price on the voucher',
         issuer:'Issued By', xnotes:'Additional Notes (optional)',
@@ -614,7 +611,7 @@
       ph:{ ref:'MR-2026-0001', confirm:'HTL-CONF-XXXXXX', hotel:'Regency Palace Hotel',
         loc:'Orouba Street, Heliopolis, Cairo', zone:'Cairo Governorate', hphone:'+20 2 2696 0000',
         guest:'MOHAMED AHMED ALI\nSARA MOHAMED', room:'Royal Suite', meals:'Buffet Breakfast',
-        nights:'Auto', gemail:'name@mail.com', gphone:'+20 1xx xxx xxxx' },
+        nights:'Auto' },
       status_opt:{ confirmed:'Confirmed', pending:'Pending', cancelled:'Cancelled' },
       pay_opt:{ none:'Do not show', paid:'Paid', unpaid:'Unpaid', partial:'Partially paid' },
       show_opt:{ yes:'Show — separate price sheet', no:'Hide' },
@@ -634,7 +631,7 @@
         hotel:'HOTEL', in:'Arrival date', out:'Departure date', nights:'Nights',
         addr:'Hotel Address', zone:'Zone', hphone:'Phone', roomtype:'Room type',
         rooms:'ROOMS', guests:'GUESTS', supp:'SUPPLEMENTS', others:'OTHERS',
-        holder:'BOOKING HOLDER', hname:'Booking holder name', hmail:'Email', hphone2:'Phone number',
+        holder:'BOOKING HOLDER', hname:'Booking holder name',
         contact:'CONTACT', cname:'Name', k_caddr:'Address', cmail:'Email', xnotes:'NOTES',
         price:'Booking total price', k_total:'Total price', k_pay:'Payment status',
         title:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', miss:'Miss', dr:'Dr.' },
@@ -797,7 +794,7 @@
       loc:'lbl_loc_in',zone:'lbl_zone_in',hphone:'lbl_hphone_in',guest:'lbl_guest_in',room:'lbl_room_in',
       checkin:'lbl_checkin_in',checkout:'lbl_checkout_in',nights:'lbl_nights_in',rooms:'lbl_rooms_in',
       adults:'lbl_adults_in',kids:'lbl_kids_in',hpic:'lbl_hpic_in',
-      mealplan:'lbl_mealplan_in',meals:'lbl_meals_in',gemail:'lbl_gemail_in',gphone:'lbl_gphone_in',
+      mealplan:'lbl_mealplan_in',meals:'lbl_meals_in',
       issued:'lbl_issued_in',price:'lbl_price_in',currency:'lbl_currency_in',paystat:'lbl_paystat_in',
       priceshow:'lbl_priceshow_in',
       issuer:'lbl_issuer_in',xnotes:'lbl_notes_in'};
@@ -827,7 +824,7 @@
     $('btnAr').classList.toggle('active', l==='ar');
     $('btnEn').classList.toggle('active', l==='en');
     $('doc').setAttribute('data-lang', l);
-    applyFormLang(l); loadForLang(l); renderGuestRows(); generate();
+    applyFormLang(l); loadForLang(l); renderGuestRows(); fillHotelList(); generate();
     try{ localStorage.setItem('hv:lang', l); }catch(e){}
   }
 
@@ -848,7 +845,7 @@
       d_k_hotel:d.hotel,d_k_in:d.in,d_k_out:d.out,d_k_nights:d.nights,
       d_k_addr:d.addr,d_k_zone:d.zone,d_k_hphone:d.hphone,d_k_roomtype:d.roomtype,
       d_k_rooms:d.rooms,d_k_guests:d.guests,d_k_supp:d.supp,d_k_others:d.others,
-      d_k_holder:d.holder,d_k_hname:d.hname,d_k_hmail:d.hmail,d_k_hphone2:d.hphone2,
+      d_k_holder:d.holder,d_k_hname:d.hname,
       d_k_contact:d.contact,d_k_cname:d.cname,d_k_caddr:d.k_caddr,d_k_cmail:d.cmail,d_cname:d.co,d_k_xnotes:d.xnotes,
       d_k_issuer:d.issuer,d_k_sig:d.sig,d_k_eco:d.eco,
       d_foot_co:d.co,d_foot_note:d.foot_note};
@@ -865,8 +862,6 @@
     $('d_room').textContent=$('room').value||'—';
     $('d_in').textContent=fmtDate($('checkin').value,lang);
     $('d_out').textContent=fmtDate($('checkout').value,lang);
-    $('d_gemail').textContent=$('gemail').value||'—';
-    $('d_gphone').textContent=$('gphone').value||'—';
     const mp=$('mealplan').value;
     $('meals_wrap').style.display = mp==='other' ? '' : 'none';
     $('d_supp').textContent = mp==='other' ? ($('meals').value||'—') : d.meal[mp];
@@ -934,6 +929,52 @@
       else localStorage.removeItem('hv:photo');
     }catch(e){}
   }
+
+  /* ---------- Saved hotels ----------
+     A hotel's name and address are written per language, so the directory is
+     keyed by language too: picking "Regency Palace" in English must not pull
+     in the Arabic address. */
+  const HOTEL_FIELDS = ['loc','zone','hphone','stars','hpicurl'];
+  const hotelKey = n => n.trim().toLowerCase().replace(/\s+/g,' ');
+
+  function loadHotels(){
+    try{ return JSON.parse(localStorage.getItem('hv:hotels')||'{}'); }catch(e){ return {}; }
+  }
+  function hotelsFor(l){ return loadHotels()[l] || {}; }
+
+  function fillHotelList(){
+    const book = hotelsFor(lang);
+    $('hotels_dl').replaceChildren(...Object.values(book).map(h=>{
+      const o=document.createElement('option'); o.value=h.name; return o;
+    }));
+  }
+
+  // Called when a field is left, not on every keystroke: half-typed names
+  // would otherwise pile up in the list.
+  function rememberHotel(){
+    if(viewMode) return;
+    const name=($('hotel').value||'').trim();
+    if(!name || !($('loc').value||'').trim()) return;
+    const all=loadHotels();
+    const book=all[lang]||(all[lang]={});
+    const rec={name};
+    HOTEL_FIELDS.forEach(f=>rec[f]=$(f).value||'');
+    book[hotelKey(name)]=rec;
+    try{ localStorage.setItem('hv:hotels', JSON.stringify(all)); }catch(e){}
+    fillHotelList();
+  }
+
+  function applySavedHotel(){
+    const rec = hotelsFor(lang)[hotelKey($('hotel').value||'')];
+    if(!rec) return;
+    $('hotel').value=rec.name;
+    HOTEL_FIELDS.forEach(f=>{ if(rec[f]) $(f).value=rec[f]; });
+    hotelPhoto='';
+    generate();
+  }
+
+  $('hotel').addEventListener('input', applySavedHotel);
+  ['hotel'].concat(HOTEL_FIELDS).forEach(id=>$(id).addEventListener('change', rememberHotel));
 
   /* ---------- QR: a link that opens this very voucher ----------
      The booking travels inside the link itself (no server), so the QR has to
@@ -1100,7 +1141,7 @@
     hotelPhoto = localStorage.getItem('hv:photo') || '';
   }catch(e){}
 
-  applyFormLang(lang); loadForLang(lang); renderGuestRows();
+  applyFormLang(lang); loadForLang(lang); renderGuestRows(); fillHotelList();
   $('doc').setAttribute('data-lang',lang);
   $('btnAr').classList.toggle('active',lang==='ar');
   $('btnEn').classList.toggle('active',lang==='en');
