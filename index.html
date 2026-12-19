@@ -46,6 +46,22 @@
                 color:#b33;font-size:16px;line-height:1;padding:0}
   .grow .g-del:hover{background:#fdeaea}
   .grow.krow{grid-template-columns:120px 1fr 1fr 74px 34px}
+  .log-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .log-head h2{font-size:17px;margin:0;color:var(--navy);flex-shrink:0}
+  .log-head input{flex:1;min-width:180px}
+  .log-wrap{overflow-x:auto}
+  table.log{width:100%;border-collapse:collapse;font-size:13px}
+  table.log td{padding:9px 8px;border-bottom:1px solid #eee;vertical-align:middle}
+  table.log tr:hover{background:#fafbfe}
+  .log-ref{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-weight:700;color:var(--navy);white-space:nowrap}
+  .log-at{color:#888;font-size:11.5px;white-space:nowrap}
+  .log-amt{white-space:nowrap;font-weight:700;color:#1a1a1a}
+  .log-act{white-space:nowrap;text-align:end}
+  .log-act button{border:1px solid #d7d7d7;background:#fff;border-radius:6px;padding:5px 10px;
+                  cursor:pointer;font-size:12px;font-family:inherit;margin-inline-start:4px}
+  .log-act button:hover{background:#f1f3f9}
+  .log-act .del{color:#b33}
+  .log-empty{color:#888;font-size:13px;text-align:center;padding:10px 0;margin:0}
   @media (max-width:560px){
     .grow{grid-template-columns:1fr 1fr 34px}
     .grow.krow{grid-template-columns:1fr 1fr 74px 34px}
@@ -353,8 +369,9 @@
       <div style="grid-column:1/-1"><label id="lbl_notes_in">ملاحظات إضافية (اختياري)</label><textarea id="xnotes" rows="2"></textarea></div>
     </div>
     <div class="actions">
-      <button class="btn-primary" id="btn_gen" onclick="generate()">توليد القسيمة</button>
+      <button class="btn-primary" id="btn_gen" onclick="issueVoucher()">توليد القسيمة</button>
       <button class="btn-print" id="btn_print" onclick="window.print()">طباعة / PDF</button>
+      <button class="btn-secondary" id="btn_log" onclick="toggleLog()">السجل</button>
       <button class="btn-secondary" id="btn_reset" onclick="resetForm()">مسح</button>
       <button id="btnInstall" class="btn-primary" style="display:none;background:#198754;color:#fff" onclick="installApp()">تثبيت</button>
       <div class="lang-switch">
@@ -362,6 +379,17 @@
         <button id="btnEn" onclick="setLang('en')">English</button>
       </div>
     </div>
+  </div>
+
+  <div class="panel" id="log_panel" style="display:none">
+    <div class="log-head">
+      <h2 id="log_title">سجل القسائم الصادرة</h2>
+      <input id="log_q" placeholder="بحث بالمرجع أو الفندق أو النزيل" oninput="renderLog()"/>
+      <button class="btn-secondary" id="btn_log_csv" onclick="exportLog()">تصدير CSV</button>
+      <button class="btn-secondary" id="btn_log_clear" onclick="clearLog()">مسح السجل</button>
+    </div>
+    <div class="log-wrap"><table class="log"><tbody id="log_rows"></tbody></table></div>
+    <p class="log-empty" id="log_empty">لا توجد قسائم في السجل بعد.</p>
   </div>
 
   <div class="view-bar no-print" id="view-bar" style="display:none">
@@ -602,6 +630,11 @@
       show_opt:{ yes:'يظهر — ورقة سعر منفصلة', no:'لا يظهر' },
       title_opt:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', dr:'الدكتور' },
       kid_opt:{ mstr:'الطفل', miss:'الطفلة' },
+      log:{ title:'سجل القسائم الصادرة', btn:'السجل', q:'بحث بالمرجع أو الفندق أو النزيل',
+            csv:'تصدير CSV', clear:'مسح السجل', empty:'لا توجد قسائم في السجل بعد.',
+            none:'لا نتائج مطابقة للبحث.', open:'فتح', del:'حذف',
+            confirm:'سيتم مسح كل القسائم من السجل. متابعة؟',
+            saved:n=>`حُفظت في السجل (${n})` },
       room_grp:{ occ:'حسب الإشغال', cat:'حسب الفئة', suite:'الأجنحة' },
       room_opt:{ single:'غرفة مفردة', double:'غرفة مزدوجة', twin:'غرفة بسريرين',
                  triple:'غرفة ثلاثية', quad:'غرفة رباعية', family:'غرفة عائلية',
@@ -677,6 +710,11 @@
       show_opt:{ yes:'Show — separate price sheet', no:'Hide' },
       title_opt:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', dr:'Dr.' },
       kid_opt:{ mstr:'Boy', miss:'Girl' },
+      log:{ title:'Issued vouchers log', btn:'Log', q:'Search by reference, hotel or guest',
+            csv:'Export CSV', clear:'Clear log', empty:'No vouchers in the log yet.',
+            none:'Nothing matches that search.', open:'Open', del:'Delete',
+            confirm:'This clears every voucher from the log. Continue?',
+            saved:n=>`Saved to the log (${n})` },
       room_grp:{ occ:'By occupancy', cat:'By category', suite:'Suites' },
       room_opt:{ single:'Single Room', double:'Double Room', twin:'Twin Room',
                  triple:'Triple Room', quad:'Quadruple Room', family:'Family Room',
@@ -891,6 +929,12 @@
     Object.keys(t.meal_opt).forEach(k=>{ $('opt_m_'+k).textContent=t.meal_opt[k]; });
     Object.keys(t.room_opt).forEach(k=>{ $('opt_r_'+k).textContent=t.room_opt[k]; });
     Object.keys(t.room_grp).forEach(k=>{ $('og_'+k).label=t.room_grp[k]; });
+    $('btn_log').textContent=t.log.btn;
+    $('log_title').textContent=t.log.title;
+    $('log_q').placeholder=t.log.q;
+    $('btn_log_csv').textContent=t.log.csv;
+    $('btn_log_clear').textContent=t.log.clear;
+    if($('log_panel').style.display!=='none') renderLog();
   }
 
   function setLang(l){
@@ -1006,6 +1050,107 @@
       if(hotelPhoto) localStorage.setItem('hv:photo', hotelPhoto);
       else localStorage.removeItem('hv:photo');
     }catch(e){}
+  }
+
+  /* ---------- Issued-voucher log ----------
+     Each issued voucher is kept with the link that rebuilds it, so an entry can
+     be reopened exactly as it was printed even after the form has moved on. */
+  const LOG_MAX = 400;
+  const loadLog = () => { try{ return JSON.parse(localStorage.getItem('hv:log')||'[]'); }catch(e){ return []; } };
+  const putLog  = l => { try{ localStorage.setItem('hv:log', JSON.stringify(l)); }catch(e){} };
+
+  async function issueVoucher(){
+    generate();
+    const ref=($('ref').value||'').trim();
+    if(!ref) return;                       // nothing to file it under
+    const rec={
+      at:new Date().toISOString(), lang,
+      ref, conf:($('confirm').value||'').trim(),
+      hotel:($('hotel').value||'').trim(),
+      holder:$('d_holder').textContent,
+      cin:$('checkin').value, cout:$('checkout').value,
+      rooms:$('rooms').value, status:$('status').value,
+      price:($('price').value||'').trim(), cur:$('currency').value, pay:$('paystat').value,
+      issuer:$('issuer').value,
+      url: await bookingLink()
+    };
+    const log=loadLog();
+    // Re-issuing the same reference replaces its entry rather than piling up
+    // near-identical rows; the log is a list of bookings, not of clicks.
+    const i=log.findIndex(r=>r.ref===rec.ref && r.lang===rec.lang);
+    if(i>=0) log[i]=rec; else log.unshift(rec);
+    putLog(log.slice(0,LOG_MAX));
+    renderLog();
+    flashSaved(log.length);
+  }
+
+  function flashSaved(n){
+    const b=$('btn_gen'), old=b.textContent;
+    b.textContent=T[lang].log.saved(n);
+    setTimeout(()=>{ b.textContent=old; }, 1800);
+  }
+
+  function toggleLog(){
+    const p=$('log_panel');
+    const show = p.style.display==='none';
+    p.style.display = show ? '' : 'none';
+    if(show){ renderLog(); p.scrollIntoView({behavior:'smooth',block:'start'}); }
+  }
+
+  function renderLog(){
+    const t=T[lang].log, all=loadLog();
+    const q=($('log_q').value||'').trim().toLowerCase();
+    const rows = q ? all.filter(r=>[r.ref,r.conf,r.hotel,r.holder].join(' ').toLowerCase().includes(q)) : all;
+    $('log_empty').textContent = all.length ? t.none : t.empty;
+    $('log_empty').style.display = rows.length ? 'none' : '';
+    $('log_rows').replaceChildren(...rows.map(r=>logRow(r,t)));
+  }
+
+  function logRow(r,t){
+    const tr=document.createElement('tr');
+    const cell=(html,cls)=>{ const td=document.createElement('td'); if(cls) td.className=cls; td.innerHTML=html; return td; };
+    const at=new Date(r.at);
+    const when=isNaN(at)?'':at.toLocaleDateString(lang==='ar'?'ar-EG-u-nu-latn':'en-GB')+' '+
+               at.toLocaleTimeString(lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{hour:'2-digit',minute:'2-digit'});
+    const price=r.price ? `${parseFloat(r.price).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${r.cur||''}` : '—';
+
+    tr.append(
+      cell(`<div class="log-ref">${esc(r.ref)}</div><div class="log-at">${esc(when)}</div>`),
+      cell(`<div>${esc(r.hotel||'—')}</div><div class="log-at">${esc(r.holder||'')}</div>`),
+      cell(`<div class="log-at">${esc(fmtDate(r.cin,lang))} → ${esc(fmtDate(r.cout,lang))}</div>
+            <div class="log-at">${esc(r.issuer||'')}</div>`),
+      cell(esc(price),'log-amt')
+    );
+
+    const act=document.createElement('td'); act.className='log-act';
+    const open=document.createElement('button'); open.textContent=t.open;
+    open.onclick=()=>window.open(r.url,'_blank','noopener');
+    const del=document.createElement('button'); del.textContent=t.del; del.className='del';
+    del.onclick=()=>{ putLog(loadLog().filter(x=>!(x.ref===r.ref&&x.lang===r.lang&&x.at===r.at))); renderLog(); };
+    act.append(open,del);
+    tr.append(act);
+    return tr;
+  }
+
+  function clearLog(){
+    if(!confirm(T[lang].log.confirm)) return;
+    putLog([]); renderLog();
+  }
+
+  function exportLog(){
+    const rows=loadLog();
+    if(!rows.length) return;
+    const head=['issued_at','ref','confirmation','hotel','holder','check_in','check_out','rooms','status','price','currency','payment','issuer','link'];
+    // Excel reads a UTF-8 CSV as mojibake without the BOM, and Arabic names are
+    // exactly what this file is for.
+    const q=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`;
+    const body=rows.map(r=>[r.at,r.ref,r.conf,r.hotel,r.holder,r.cin,r.cout,r.rooms,r.status,r.price,r.cur,r.pay,r.issuer,r.url].map(q).join(','));
+    const blob=new Blob(['\ufeff'+[head.join(','),...body].join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`alyame-vouchers-${todayISO()}.csv`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   }
 
   /* ---------- Saved hotels ----------
