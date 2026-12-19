@@ -46,6 +46,12 @@
                 color:#b33;font-size:16px;line-height:1;padding:0}
   .grow .g-del:hover{background:#fdeaea}
   .grow.krow{grid-template-columns:120px 1fr 1fr 74px 34px}
+  .room-box{border:1px solid #e3e6ee;border-radius:8px;background:#fbfcfe;padding:9px 10px 4px;margin-bottom:8px}
+  .room-head{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;font-size:12.5px;
+             font-weight:700;color:var(--navy)}
+  .room-head .cap{font-weight:600;color:#8a8a8a;font-size:11px}
+  .gl li.rh{display:block;font-size:8.6px;font-weight:700;color:var(--navy);letter-spacing:.3px;
+            padding:1.6mm 0 .8mm;border-bottom:1px solid var(--line);text-transform:uppercase}
   .log-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .log-head h2{font-size:17px;margin:0;color:var(--navy);flex-shrink:0}
   .log-head input{flex:1;min-width:180px}
@@ -613,7 +619,7 @@
       page_title:'نظام إصدار قسائم الحجز الفندقي',
       form:{ ref:'مرجع الحجز', confirm:'رقم التأكيد من الفندق', status:'الحالة',
         hotel:'اسم الفندق', stars:'تصنيف النجوم', loc:'عنوان الفندق', zone:'المدينة / المنطقة', hphone:'هاتف الفندق',
-        guest:'أسماء النزلاء', addguest:'+ إضافة نزيل', roomtype:'نوع الغرفة', room:'تفاصيل الغرفة', checkin:'تاريخ الدخول', checkout:'تاريخ الخروج',
+        guest:'أسماء النزلاء', addguest:'+ إضافة نزيل', room_n:n=>'الغرفة '+n, roomtype:'نوع الغرفة', room:'تفاصيل الغرفة', checkin:'تاريخ الدخول', checkout:'تاريخ الخروج',
         nights:'عدد الليالي', rooms:'عدد الغرف', adults:'عدد البالغين',
         kids:'الأطفال', addkid:'+ إضافة طفل', hpic:'صورة الفندق',
         mealplan:'نظام الوجبات', meals:'تفاصيل الوجبات',
@@ -661,6 +667,7 @@
         title:{ mr:'السيد', mrs:'السيدة', ms:'الآنسة', mstr:'الطفل', miss:'الطفلة', dr:'د.' },
         age_f:a=>{ const n=parseInt(a,10); if(isNaN(n)) return a;
                    return n===1?'سنة':n===2?'سنتان':(n>=3&&n<=10)?`${n} سنوات`:`${n} سنة`; },
+        room_n:n=>'الغرفة '+n,
         room:{ single:'غرفة مفردة', double:'غرفة مزدوجة', twin:'غرفة بسريرين',
                triple:'غرفة ثلاثية', quad:'غرفة رباعية', family:'غرفة عائلية',
                standard:'غرفة ستاندرد', superior:'غرفة سوبيريور', deluxe:'غرفة ديلوكس',
@@ -693,7 +700,7 @@
       page_title:'Hotel Voucher Issuing System',
       form:{ ref:'Booking Reference', confirm:'Hotel Confirmation No.', status:'Status',
         hotel:'Hotel Name', stars:'Star Rating', loc:'Hotel Address', zone:'City / Zone', hphone:'Hotel Phone',
-        guest:'Guest Names', addguest:'+ Add guest', roomtype:'Room Type', room:'Room details', checkin:'Check-in Date', checkout:'Check-out Date',
+        guest:'Guest Names', addguest:'+ Add guest', room_n:n=>'Room '+n, roomtype:'Room Type', room:'Room details', checkin:'Check-in Date', checkout:'Check-out Date',
         nights:'Nights', rooms:'Rooms', adults:'Adults',
         kids:'Children', addkid:'+ Add child', hpic:'Hotel photo',
         mealplan:'Meal plan', meals:'Meal details',
@@ -740,6 +747,7 @@
         price:'Booking total price', k_total:'Total price', k_pay:'Payment status',
         title:{ mr:'Mr.', mrs:'Mrs.', ms:'Ms.', mstr:'Mstr.', miss:'Miss', dr:'Dr.' },
         age_f:a=>`${a} yrs`,
+        room_n:n=>'Room '+n,
         room:{ single:'Single Room', double:'Double Room', twin:'Twin Room',
                triple:'Triple Room', quad:'Quadruple Room', family:'Family Room',
                standard:'Standard Room', superior:'Superior Room', deluxe:'Deluxe Room',
@@ -827,8 +835,8 @@
     del.type='button'; del.className='g-del'; del.textContent='×';
     del.onclick = ()=>{
       row.remove();
-      if(kind==='guest' && !$(cfg.rows).children.length) addGuestRow(false);
       collectPeople(kind);
+      if(kind==='guest') renderGuestGroups();   // the rooms re-pack after a removal
     };
 
     fields.forEach(el=>el.addEventListener('input',()=>collectPeople(kind)));
@@ -836,33 +844,65 @@
     return row;
   }
 
-  function addPersonRow(kind, focus){
-    const cfg = PEOPLE[kind];
-    const row = buildPersonRow(kind, {t:cfg.def,f:'',l:'',a:''});
-    $(cfg.rows).append(row);
+  function addKidRow(focus){
+    const row = buildPersonRow('kids', {t:'mstr',f:'',l:'',a:''});
+    $('kid_rows').append(row);
     if(focus) row.querySelector('.g-first').focus();
   }
-  const addGuestRow = focus => addPersonRow('guest', focus);
-  const addKidRow   = focus => addPersonRow('kids',  focus);
+
+  /* Guests are laid out room by room: the rows are packed into boxes of the
+     room type's capacity, so a third guest opens a second room on screen. The
+     boxes are rebuilt only when a row is added or removed, never while typing,
+     which would steal the caret. */
+  function readRows(kind){
+    const cfg = PEOPLE[kind];
+    return [...$(cfg.rows).querySelectorAll('.grow')].map(r=>({
+      t: r.querySelector('.g-title').value,
+      f: r.querySelector('.g-first').value.trim(),
+      l: r.querySelector('.g-last').value.trim(),
+      a: cfg.age ? r.querySelector('.g-age').value.trim() : ''
+    }));
+  }
+
+  function renderGuestGroups(people){
+    const t=T[lang];
+    let list = people || readRows('guest');
+    if(!list.length) list = [{t:'mr',f:'',l:'',a:''}];
+    const cap = ROOM_CAP[$('roomtype').value] || list.length;
+    const typeName = $('roomtype').value==='other'
+      ? ($('room').value || t.form.roomtype) : t.room_opt[$('roomtype').value];
+    const host=$('guest_rows');
+    host.replaceChildren();
+    for(let i=0;i<list.length;i+=cap){
+      const box=document.createElement('div'); box.className='room-box';
+      const head=document.createElement('div'); head.className='room-head';
+      const nm=document.createElement('span'); nm.textContent=t.form.room_n(i/cap+1);
+      const cp=document.createElement('span'); cp.className='cap'; cp.textContent=typeName;
+      head.append(nm,cp);
+      box.append(head, ...list.slice(i,i+cap).map(g=>buildPersonRow('guest',g)));
+      host.append(box);
+    }
+  }
+
+  function addGuestRow(focus){
+    const list = readRows('guest');
+    list.push({t:'mr',f:'',l:'',a:''});
+    renderGuestGroups(list);
+    if(focus){
+      const rows=$('guest_rows').querySelectorAll('.g-first');
+      rows[rows.length-1].focus();
+    }
+  }
 
   function renderPeopleRows(){
-    Object.keys(PEOPLE).forEach(kind=>{
-      const cfg = PEOPLE[kind];
-      let list = parsePeople(kind);
-      if(!list.length && kind==='guest') list = [{t:cfg.def,f:'',l:'',a:''}];
-      $(cfg.rows).replaceChildren(...list.map(g=>buildPersonRow(kind,g)));
-    });
+    renderGuestGroups(parsePeople('guest'));
+    $('kid_rows').replaceChildren(...parsePeople('kids').map(g=>buildPersonRow('kids',g)));
   }
   const renderGuestRows = renderPeopleRows;
 
   function collectPeople(kind){
     const cfg = PEOPLE[kind];
-    const people = [...$(cfg.rows).children].map(r=>({
-      t: r.querySelector('.g-title').value,
-      f: r.querySelector('.g-first').value.trim(),
-      l: r.querySelector('.g-last').value.trim(),
-      a: cfg.age ? r.querySelector('.g-age').value.trim() : ''
-    })).filter(p=>p.f||p.l);
+    const people = readRows(kind).filter(p=>p.f||p.l);
 
     $(cfg.field).value = people.map(p=>`${p.t}|${p.f}|${p.l}${cfg.age?'|'+p.a:''}`).join('\n');
 
@@ -877,6 +917,25 @@
 
   const todayISO = () => new Date().toISOString().slice(0,10);
   const addDays = (iso,n)=>{const d=new Date(iso);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+  /* A booking with several rooms can run past the bottom of the sheet, and the
+     print rules clip it rather than spill. Rather than lose a line, shrink the
+     body block just enough to fit; a voucher that already fits is untouched. */
+  const PRINT_H = 296/25.4*96;
+  function fitBody(){
+    const doc=$('doc'), cols=doc.querySelector('.cols'), foot=doc.querySelector(':scope > .foot');
+    cols.style.zoom='';
+    const mh=doc.style.minHeight;
+    doc.style.minHeight='0'; foot.style.position='static';
+    for(let pass=0; pass<3; pass++){
+      const over = doc.scrollHeight - PRINT_H;
+      if(over <= 0) break;
+      const h = cols.getBoundingClientRect().height;
+      const k = (parseFloat(cols.style.zoom)||1) * Math.max(.7, (h-over-2)/h);
+      cols.style.zoom = k;
+    }
+    doc.style.minHeight=mh; foot.style.position='';
+  }
+
   function fmtDate(iso,l){
     if(!iso) return '—';
     try{ return new Date(iso).toLocaleDateString(l==='ar'?'ar-EG-u-nu-latn':'en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}); }
@@ -997,9 +1056,23 @@
       return n ? (x.a ? `${n} (${d.age_f(x.a)})` : n) : '';
     }).filter(Boolean);
     const g=adultNames.concat(kidNames);
-    $('d_guests').innerHTML = g.length
-      ? g.map((n,i)=>`<li><span class="n">${i+1}.</span><span>${esc(n)}</span></li>`).join('')
-      : '<li>—</li>';
+    const cap=ROOM_CAP[rt];
+    const li=(n,i)=>`<li><span class="n">${i+1}.</span><span>${esc(n)}</span></li>`;
+    if(!g.length){
+      $('d_guests').innerHTML='<li>—</li>';
+    } else if(cap && adultNames.length>cap){
+      // More than one room: say who sleeps where, which is what reception asks.
+      const typeName=d.room[rt];
+      let html='', i=0;
+      for(let s=0;s<adultNames.length;s+=cap){
+        html+=`<li class="rh">${esc(d.room_n(s/cap+1))} — ${esc(typeName)}</li>`;
+        html+=adultNames.slice(s,s+cap).map(n=>li(n,i++)).join('');
+      }
+      html+=kidNames.map(n=>li(n,i++)).join('');
+      $('d_guests').innerHTML=html;
+    } else {
+      $('d_guests').innerHTML=g.map(li).join('');
+    }
     $('d_holder').textContent = adultNames[0] || g[0] || '—';
 
     autoRooms();
@@ -1045,6 +1118,7 @@
     $('xnotes-blk').style.display = xn ? '' : 'none';
     $('d_xnotes').textContent = xn;
 
+    fitBody();
     updateQR();
 
     if(!viewMode) try{
@@ -1398,6 +1472,8 @@
   $('checkin').addEventListener('change',()=>{syncNights();generate();});
   $('checkout').addEventListener('change',()=>{syncNights();generate();});
   $('rooms').addEventListener('input',()=>{ roomsTouched=true; });
+  // A different room type repacks the guests into differently sized rooms.
+  $('roomtype').addEventListener('change',()=>{ renderGuestGroups(); generate(); });
   ['rooms','adults','children','cages','nights','stars','status','issuer','issued','price','currency','paystat','priceshow','mealplan','roomtype'].forEach(id=>$(id).addEventListener('input',generate));
   $('hpicurl').addEventListener('change',()=>{ hotelPhoto=''; generate(); });
   $('hpicfile').addEventListener('change',e=>{ if(e.target.files[0]) readPhotoFile(e.target.files[0]); });
