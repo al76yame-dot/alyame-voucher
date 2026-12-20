@@ -1,4 +1,4 @@
-const CACHE = 'hotelvoucher-v5';
+const CACHE = 'hotelvoucher-v6';
 const ASSETS = [
   './index.html',
   './manifest.json',

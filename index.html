@@ -638,7 +638,7 @@
       kid_opt:{ mstr:'الطفل', miss:'الطفلة' },
       log:{ title:'سجل القسائم الصادرة', btn:'السجل', q:'بحث بالمرجع أو الفندق أو النزيل',
             csv:'تصدير CSV', clear:'مسح السجل', empty:'لا توجد قسائم في السجل بعد.',
-            none:'لا نتائج مطابقة للبحث.', open:'فتح', del:'حذف',
+            none:'لا نتائج مطابقة للبحث.', open:'فتح', edit:'تعديل', del:'حذف',
             confirm:'سيتم مسح كل القسائم من السجل. متابعة؟',
             saved:n=>`حُفظت في السجل (${n})` },
       room_grp:{ occ:'حسب الإشغال', cat:'حسب الفئة', suite:'الأجنحة' },
@@ -719,7 +719,7 @@
       kid_opt:{ mstr:'Boy', miss:'Girl' },
       log:{ title:'Issued vouchers log', btn:'Log', q:'Search by reference, hotel or guest',
             csv:'Export CSV', clear:'Clear log', empty:'No vouchers in the log yet.',
-            none:'Nothing matches that search.', open:'Open', del:'Delete',
+            none:'Nothing matches that search.', open:'Open', edit:'Edit', del:'Delete',
             confirm:'This clears every voucher from the log. Continue?',
             saved:n=>`Saved to the log (${n})` },
       room_grp:{ occ:'By occupancy', cat:'By category', suite:'Suites' },
@@ -1222,9 +1222,11 @@
     const act=document.createElement('td'); act.className='log-act';
     const open=document.createElement('button'); open.textContent=t.open;
     open.onclick=()=>window.open(r.url,'_blank','noopener');
+    const edit=document.createElement('button'); edit.textContent=t.edit;
+    edit.onclick=()=>editFromLog(r.url);
     const del=document.createElement('button'); del.textContent=t.del; del.className='del';
     del.onclick=()=>{ putLog(loadLog().filter(x=>!(x.ref===r.ref&&x.lang===r.lang&&x.at===r.at))); renderLog(); };
-    act.append(open,del);
+    act.append(edit,open,del);
     tr.append(act);
     return tr;
   }
@@ -1364,16 +1366,20 @@
     });
   }
 
-  async function loadFromHash(){
-    const m = /[#&]v=([A-Za-z0-9\-_]+)/.exec(location.hash||'');
-    if(!m) return false;
+  const payloadOf = s => (/[#&]v=([A-Za-z0-9\-_]+)/.exec(s||'')||[])[1];
+
+  /* Puts a booking from a link back on screen, either to be read (view mode,
+     from a scanned QR) or to be worked on again (edit mode, from the log or
+     the "open an editable copy" button). */
+  async function applyPayload(body, edit){
+    if(!body) return false;
     try{
-      const body = m[1], flag = body[0], bytes = unb64u(body.slice(1));
+      const flag = body[0], bytes = unb64u(body.slice(1));
       const raw = flag==='z' ? await squeeze(bytes,'inflate') : bytes;
       if(!raw) return false;
       const vals = JSON.parse(new TextDecoder().decode(raw));
       if(!Array.isArray(vals)) return false;
-      viewMode = true;
+      viewMode = !edit;
       hotelPhoto = '';
       const vl = vals[ALL_FIELDS.length];
       lang = (vl==='en'||vl==='ar') ? vl : 'ar';
@@ -1383,17 +1389,43 @@
       $('doc').setAttribute('data-lang',lang);
       $('btnAr').classList.toggle('active',lang==='ar');
       $('btnEn').classList.toggle('active',lang==='en');
-      document.body.classList.add('view-only');
-      $('view-bar').style.display='flex';
-      $('btn_view_print').textContent=T[lang].form.print;
-      $('btn_view_edit').textContent = lang==='ar' ? 'فتح نسخة للتحرير' : 'Open an editable copy';
+      document.body.classList.toggle('view-only', !edit);
+      $('view-bar').style.display = edit ? 'none' : 'flex';
+      if(edit){
+        // Keep the split this voucher was issued with until the user changes
+        // something that should move it.
+        roomsTouched = true;
+        $('doc').style.zoom=''; $('doc2').style.zoom='';
+      }else{
+        $('btn_view_print').textContent=T[lang].form.print;
+        $('btn_view_edit').textContent = lang==='ar' ? 'فتح نسخة للتحرير' : 'Open an editable copy';
+      }
       generate();
       fitDoc();
       return true;
     }catch(e){ return false; }
   }
 
-  function leaveViewMode(){ location.href = location.href.split('#')[0]; }
+  const loadFromHash = () => applyPayload(payloadOf(location.hash), false);
+
+  // Dropping the hash keeps a reload from putting the voucher back in view mode.
+  function dropHash(){
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+
+  async function leaveViewMode(){
+    const p = payloadOf(location.hash);
+    dropHash();
+    if(!(await applyPayload(p, true))) location.reload();
+    window.scrollTo(0,0);
+  }
+
+  async function editFromLog(url){
+    if(!(await applyPayload(payloadOf(url), true))) return;
+    dropHash();
+    $('log_panel').style.display='none';
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
 
   // A scanned voucher usually opens on a phone: shrink the A4 sheet to the
   // screen so it is readable without pinching, but never when printing.
